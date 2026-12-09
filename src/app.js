@@ -80,7 +80,9 @@ app.use(session({
 app.use('/api', function (req, res, next) {
   const start = Date.now();
   res.on('finish', function () {
-    if (process.env.NODE_ENV !== 'test') {
+    // 生产环境只记错误请求，避免 console.log 无限增长；需要全量日志时设 LOG_API=1
+    const always = process.env.LOG_API === '1' || process.env.NODE_ENV !== 'production';
+    if (process.env.NODE_ENV !== 'test' && (always || res.statusCode >= 400)) {
       console.log('[api]', req.method, req.originalUrl, res.statusCode, (Date.now() - start) + 'ms');
     }
   });

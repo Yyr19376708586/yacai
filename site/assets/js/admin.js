@@ -714,7 +714,7 @@
     { group: '交易', items: [{ key: 'orders', name: '订单管理', ico: '☰' }, { key: 'products', name: '商品管理', ico: '▤' }] },
     { group: '客户', items: [{ key: 'users', name: '用户管理', ico: '☺' }, { key: 'appointments', name: '在线预约', ico: '✉' }, { key: 'contacts', name: '联系通道', ico: '☎' }] },
     { group: '内容', items: [{ key: 'news', name: '新闻管理', ico: '✎' }, { key: 'cases', name: '案例管理', ico: '☆' }, { key: 'banners', name: '轮播管理', ico: '▦' }, { key: 'media', name: '媒体库', ico: '▧' }] },
-    { group: '系统', items: [{ key: 'admins', name: '管理员与权限', ico: '⚙' }, { key: 'templates', name: '消息模板', ico: '✉' }, { key: 'footer', name: '页脚管理', ico: '▤' }, { key: 'settings', name: '站点设置', ico: '⛭' }] }
+    { group: '系统', items: [{ key: 'admins', name: '管理员与权限', ico: '⚙' }, { key: 'templates', name: '消息模板', ico: '✉' }, { key: 'settings', name: '站点设置', ico: '⛭' }] }
   ];
 
   function canSee(key) {
@@ -2340,244 +2340,21 @@
     var qrPath = s.footer_qr || '';
 
     var BASIC = [
-      ['site_name', '站点名称'], ['site_short', '简称'], ['site_phone', '电话'], ['site_email', '邮箱'],
-      ['site_address', '地址'], ['site_icp', '备案号'], ['site_whatsapp', 'WhatsApp 号码']
+      ['site_name', '站点名称'], ['site_short', '简称'], ['site_phone', '咨询电话'], ['site_phone2', '销售直线'],
+      ['site_email', '邮箱'], ['site_address', '地址'], ['site_whatsapp', 'WhatsApp 号码']
     ];
     var FOOTER = [
       ['footer_hours', '工作时间'], ['footer_fax', '传真'],
-      ['footer_copyright', '版权署名'], ['footer_police', '公安备案号（选填）'],
+      ['footer_copyright', '版权署名'], ['site_icp', 'ICP 备案号'], ['footer_police', '公安备案号（选填）'],
       ['footer_badges', '资质标签（用 | 分隔）']
     ];
 
-    function input(f, val) {
-      return '<div class="a-form-row"><label>' + f[1] + '</label>'
-        + '<input data-key="' + f[0] + '" value="' + esc(val || '') + '"></div>';
-    }
-
-    root.innerHTML =
-      '<div class="a-card"><h2>基本信息</h2><div class="a-form-cols">'
-      + BASIC.map(function (f) { return input(f, s[f[0]]); }).join('')
-      + '</div></div>'
-
-      + '<div class="a-card" style="margin-top:18px;"><h2>页脚信息 <span class="a-th-sub">显示在前台每页最下方的深色区域</span></h2>'
-      + '<div class="a-form-row"><label>公司简介</label>'
-      +   '<textarea data-key="footer_about" rows="3" maxlength="300">' + esc(s.footer_about || '') + '</textarea></div>'
-      + '<div class="a-form-cols">' + FOOTER.map(function (f) { return input(f, s[f[0]]); }).join('') + '</div>'
-      + '<div class="a-form-row"><label>公众号二维码</label>'
-      +   '<div class="a-icon-picker">'
-      +     '<span class="a-icon-preview" id="qrPreview"></span>'
-      +     '<button type="button" class="a-btn a-btn-sm" id="qrPick">选择图片</button>'
-      +     '<button type="button" class="a-btn a-btn-sm" id="qrClear">清除</button>'
-      +     '<span class="a-icon-hint">留空则不显示二维码</span>'
-      +   '</div></div>'
-      + '</div>'
-
-      + '<div class="a-card" style="margin-top:18px;"><h2>SEO</h2>'
-      + '<div class="a-form-row"><label>关键词</label><input data-key="seo_keywords" value="' + esc(s.seo_keywords || '') + '"></div>'
-      + '<div class="a-form-row"><label>描述</label><textarea data-key="seo_description" rows="3">' + esc(s.seo_description || '') + '</textarea></div>'
-      + '</div>'
-
-      + '<div style="display:flex;gap:10px;margin-top:18px;align-items:center;">'
-      +   '<button class="a-btn a-btn-primary" id="sSave">保存全部设置</button>'
-      +   '<a class="a-btn" href="index.html" target="_blank">查看前台页脚</a>'
-      + '</div>';
-
-    var preview = root.querySelector('#qrPreview');
-    function paintQr() {
-      preview.innerHTML = qrPath
-        ? '<img src="/' + esc(qrPath) + '" alt="">'
-        : '<span class="a-icon-empty">无</span>';
-    }
-    paintQr();
-
-    root.querySelector('#qrPick').addEventListener('click', function () {
-      pickMedia('选择二维码图片', function (path) {
-        qrPath = path;
-        paintQr();
-      });
-    });
-    root.querySelector('#qrClear').addEventListener('click', function () {
-      qrPath = '';
-      paintQr();
-    });
-
-    root.querySelector('#sSave').addEventListener('click', function () {
-      var payload = {};
-      root.querySelectorAll('[data-key]').forEach(function (el) { payload[el.dataset.key] = el.value.trim(); });
-      payload.footer_qr = qrPath;
-      API.put('/admin/settings', payload)
-        .then(function () { toast('设置已保存，刷新前台即可看到'); })
-        .catch(function (e) { toast(e.message); });
-    });
-  };
-
-  /* ================= 消息模板 ================= */
-  TITLES.templates = '消息模板';
-  var tplTab = '';
-
-  VIEWS.templates = async function (root) {
-    var d = await API.get('/admin/templates' + (tplTab ? '?channel=' + tplTab : ''));
-    var list = d.list;
-    var sample = d.sample || {};
-
-    var CH = { sms: '短信', email: '邮件' };
-    var CH_CLS = { sms: 'blue', email: 'purple' };
-
-    var rows = list.map(function (t) {
-      return '<tr>'
-        + '<td><span class="a-badge ' + CH_CLS[t.channel] + '">' + CH[t.channel] + '</span></td>'
-        + '<td>' + esc(t.name) + '<div class="a-tpl-code">' + esc(t.code) + '</div></td>'
-        + '<td class="a-tpl-body"><div class="a-tpl-body-in">' + esc(t.preview_text || '') + '</div></td>'
-        + '<td>' + (t.enabled ? '<span class="a-badge green">启用</span>' : '<span class="a-badge gray">停用</span>') + '</td>'
-        + '<td class="a-tpl-remark">' + esc(t.remark || '—') + '</td>'
-        + '<td><button class="a-btn a-btn-sm" data-tedit="' + t.id + '">编辑</button> '
-        + '<button class="a-btn a-btn-sm a-btn-read" data-ttest="' + t.id + '">测试</button> '
-        + '<button class="a-btn a-btn-sm a-btn-danger" data-tdel="' + t.id + '">删除</button></td>'
-        + '</tr>';
-    }).join('');
-
-    root.innerHTML = '<div class="a-card">'
-      + '<div class="a-tabs">'
-      + ['', 'sms', 'email'].map(function (k) {
-          return '<button class="a-tab' + (tplTab === k ? ' is-active' : '') + '" data-ttab="' + k + '">'
-            + (k === '' ? '全部' : CH[k]) + '</button>';
-        }).join('')
-      + '</div>'
-      + '<div class="a-toolbar"><span style="color:#6b7280;font-size:12.5px;">共 ' + list.length + ' 条 · 文案里的 {{变量}} 会被实际内容替换</span>'
-      + '<span class="spacer"></span><button class="a-btn a-btn-primary" id="tAdd">+ 新建模板</button></div>'
-      + '<div class="a-table-wrap"><table class="a-table"><thead><tr>'
-      + '<th style="width:70px;">渠道</th><th>名称 / 标识</th><th>文案预览</th><th style="width:80px;">状态</th><th>备注</th><th style="width:190px;">操作</th>'
-      + '</tr></thead><tbody>' + (rows || '<tr><td colspan="6"><div class="a-empty">还没有模板</div></td></tr>') + '</tbody></table></div></div>';
-
-    root.querySelectorAll('[data-ttab]').forEach(function (b) {
-      b.addEventListener('click', function () { tplTab = b.dataset.ttab; route(); });
-    });
-    root.querySelector('#tAdd').addEventListener('click', function () { editTpl(null, sample); });
-    root.querySelectorAll('[data-tedit]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        editTpl(list.filter(function (x) { return String(x.id) === b.dataset.tedit; })[0], sample);
-      });
-    });
-    root.querySelectorAll('[data-ttest]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var tpl = list.filter(function (x) { return String(x.id) === b.dataset.ttest; })[0];
-        openModal({
-          title: '测试发送 · ' + tpl.name, width: 440,
-          body: '<div class="a-form-row"><label>' + (tpl.channel === 'sms' ? '接收手机号' : '接收邮箱') + '</label>'
-            + '<input id="ttTo" placeholder="' + (tpl.channel === 'sms' ? '例如 13900001111' : 'name@example.com') + '"></div>'
-            + '<p style="font-size:12.5px;color:#6b7280;margin:8px 0 0;">验证码统一发 123456，仅用于测试文案。</p>',
-          foot: '<button class="a-btn" data-close>取消</button><button class="a-btn a-btn-primary" id="ttGo">发送</button>',
-          onMount: function (r) {
-            r.querySelector('#ttGo').addEventListener('click', function () {
-              var to = r.querySelector('#ttTo').value.trim();
-              if (!to) return toast('请填写接收地址');
-              API.post('/admin/templates/' + tpl.id + '/test', { to: to })
-                .then(function (res) {
-                  closeModal();
-                  toast(res.mock ? '已发送（本地 console 模式，验证码见服务端日志）' : '已发送');
-                })
-                .catch(function (e) { toast(e.message); });
-            });
-          }
-        });
-      });
-    });
-    root.querySelectorAll('[data-tdel]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        confirmBox('删除这个模板？程序里如果还在调用会发不出去。', function () {
-          API.del('/admin/templates/' + b.dataset.tdel)
-            .then(function () { toast('已删除'); route(); })
-            .catch(function (e) { toast(e.message); });
-        });
-      });
-    });
-  };
-
-  function editTpl(t, sample) {
-    var isNew = !t;
-    var data = t || { channel: 'sms', code: '', name: '', subject: '', body: '', provider_template: '', enabled: 1, remark: '' };
-
-    function previewHtml(body) {
-      return String(body || '').replace(/\{\{\s*([\w.]+)\s*\}\}/g, function (m, k) {
-        return sample[k] !== undefined ? sample[k] : '{{' + k + '}}';
-      });
-    }
-
-    openModal({
-      title: isNew ? '新建模板' : '编辑模板', width: 720,
-      body: '<div class="a-form-cols">'
-        + '<div class="a-form-row"><label>渠道</label><select id="tCh"' + (isNew ? '' : ' disabled') + '>'
-        + '<option value="sms"' + (data.channel === 'sms' ? ' selected' : '') + '>短信</option>'
-        + '<option value="email"' + (data.channel === 'email' ? ' selected' : '') + '>邮件</option>'
-        + '</select></div>'
-        + '<div class="a-form-row"><label>调用标识</label><input id="tCode" value="' + esc(data.code) + '" placeholder="verify_code"></div>'
-        + '</div>'
-        + '<div class="a-form-row"><label>模板名称</label><input id="tName" value="' + esc(data.name) + '" placeholder="注册验证码"></div>'
-        + '<div class="a-form-row" id="tSubjectRow"' + (data.channel === 'email' ? '' : ' hidden') + '><label>邮件标题</label><input id="tSubject" value="' + esc(data.subject || '') + '"></div>'
-        + '<div class="a-form-row"><label>文案内容</label><textarea id="tBody" rows="7" placeholder="支持 {{code}} 这样的变量">' + esc(data.body) + '</textarea></div>'
-        + '<div class="a-form-row"><label>短信服务商模板编号 <span class="a-th-sub">短信专用，阿里云后台申请到的 SMS_xxx</span></label><input id="tProvider" value="' + esc(data.provider_template || '') + '"></div>'
-        + '<div class="a-form-cols">'
-        + '<div class="a-form-row"><label>状态</label><select id="tEnabled"><option value="1"' + (data.enabled ? ' selected' : '') + '>启用</option><option value="0"' + (!data.enabled ? ' selected' : '') + '>停用</option></select></div>'
-        + '<div class="a-form-row"><label>备注</label><input id="tRemark" value="' + esc(data.remark || '') + '" placeholder="什么时候发送"></div>'
-        + '</div>'
-        + '<div class="a-form-row"><label>效果预览</label><div class="a-tpl-preview" id="tPreview"></div></div>',
-      foot: '<button class="a-btn" data-close>取消</button><button class="a-btn a-btn-primary" id="tSave">保存</button>',
-      onMount: function (root2) {
-        var bodyEl = root2.querySelector('#tBody');
-        var prev = root2.querySelector('#tPreview');
-        function paint() { prev.innerHTML = previewHtml(bodyEl.value) || '<span style="color:#b0b6c3;">（空）</span>'; }
-        bodyEl.addEventListener('input', paint);
-        paint();
-
-        root2.querySelector('#tCh').addEventListener('change', function (e) {
-          root2.querySelector('#tSubjectRow').hidden = e.target.value !== 'email';
-        });
-
-        root2.querySelector('#tSave').addEventListener('click', function () {
-          var payload = {
-            channel: root2.querySelector('#tCh').value,
-            code: root2.querySelector('#tCode').value.trim(),
-            name: root2.querySelector('#tName').value.trim(),
-            subject: root2.querySelector('#tSubject').value.trim(),
-            body: root2.querySelector('#tBody').value,
-            provider_template: root2.querySelector('#tProvider').value.trim(),
-            enabled: Number(root2.querySelector('#tEnabled').value),
-            remark: root2.querySelector('#tRemark').value.trim()
-          };
-          if (!payload.code) return toast('请填写调用标识');
-          if (!payload.name) return toast('请填写名称');
-          if (!payload.body.trim()) return toast('请填写文案');
-          var req = isNew ? API.post('/admin/templates', payload) : API.put('/admin/templates/' + data.id, payload);
-          req.then(function () { closeModal(); toast('已保存'); route(); })
-            .catch(function (e) { toast(e.message); });
-        });
-      }
-    });
-  }
-
-  /* ================= 页脚管理 ================= */
-  TITLES.footer = '页脚管理';
-
-  VIEWS.footer = async function (root) {
-    var s = await API.get('/admin/settings');
-
-    var SWITCHES = [
+    var SHOWS = [
       ['footer_show_about', '公司简介栏', '左侧：公司名、简介、资质标签'],
-      ['footer_show_nav', '快速导航栏', '网站首页 / 关于我们 / 产品展示 等'],
-      ['footer_show_products', '产品中心栏', '按产品分类自动生成链接'],
+      ['footer_show_nav', '快速导航栏', '首页 / 关于 / 产品 / 案例 等'],
+      ['footer_show_products', '产品中心栏', '按产品分类自动生成'],
       ['footer_show_contact', '联系我们栏', '地址、电话、邮箱、二维码'],
       ['footer_show_bottom', '底部版权条', '© 年份 公司名 + 备案号']
-    ];
-
-    var FIELDS = [
-      ['footer_about', '公司简介', 'textarea'],
-      ['footer_copyright', '版权署名', 'input'],
-      ['footer_badges', '资质标签', 'input'],
-      ['footer_fax', '传真', 'input'],
-      ['footer_hours', '工作时间', 'input'],
-      ['footer_qr', '公众号二维码路径', 'input'],
-      ['site_icp', 'ICP 备案号', 'input'],
-      ['footer_police', '公安备案号', 'input']
     ];
 
     var OAUTH = [
@@ -2589,52 +2366,76 @@
 
     function on(v) { return String(v === undefined ? '0' : v) !== '0'; }
 
+    function input(f) {
+      return '<div class="a-form-row"><label>' + f[1] + '</label>'
+        + '<input data-key="' + f[0] + '" value="' + esc(s[f[0]] || '') + '"></div>';
+    }
+
     function sw(key, title, desc) {
-      return '<label class="a-switch" style="display:flex;align-items:flex-start;gap:12px;margin:0;padding:12px 0;border-bottom:1px dashed #eef2ef;">'
+      return '<label class="a-switch a-switch-row">'
         + '<input type="checkbox" data-sw="' + key + '"' + (on(s[key]) ? ' checked' : '') + '>'
-        + '<span class="a-switch-track" style="margin-top:2px;"><span class="a-switch-thumb"></span></span>'
-        + '<span class="a-switch-label" style="white-space:normal;">'
-        +   '<b style="display:block;color:#2b3a30;font-size:13px;">' + title + '</b>'
-        +   '<span style="font-size:12px;color:#9aa8a0;">' + desc + '</span>'
+        + '<span class="a-switch-track"><span class="a-switch-thumb"></span></span>'
+        + '<span class="a-switch-label">'
+        +   '<b>' + title + '</b>'
+        +   (desc ? '<i>' + desc + '</i>' : '')
         + '</span></label>';
     }
 
-    function field(f) {
-      var val = esc(s[f[0]] || '');
-      var inner = f[2] === 'textarea'
-        ? '<textarea data-key="' + f[0] + '" rows="3">' + val + '</textarea>'
-        : '<input data-key="' + f[0] + '" value="' + val + '">';
-      return '<div class="a-form-row"><label>' + f[1] + '</label>' + inner + '</div>';
+    root.innerHTML =
+      '<div class="a-card a-card--tone-blue"><h2>基本信息</h2>'
+      + '<p class="a-card-hint">这些内容会自动同步到页头热线、联系我们页和联系通道</p>'
+      + '<div class="a-form-cols">' + BASIC.map(input).join('') + '</div></div>'
+
+      + '<div class="a-card a-card--tone-green" style="margin-top:18px;"><h2>页脚内容</h2>'
+      + '<p class="a-card-hint">显示在前台每页最下方的区域，改完刷新前台即可看到</p>'
+      + '<div class="a-form-row"><label>公司简介</label>'
+      +   '<textarea data-key="footer_about" rows="3" maxlength="300">' + esc(s.footer_about || '') + '</textarea></div>'
+      + '<div class="a-form-cols">' + FOOTER.map(input).join('') + '</div>'
+      + '<div class="a-form-row"><label>公众号二维码</label>'
+      +   '<div class="a-icon-picker">'
+      +     '<span class="a-icon-preview" id="qrPreview"></span>'
+      +     '<button type="button" class="a-btn a-btn-sm" id="qrPick">选择图片</button>'
+      +     '<button type="button" class="a-btn a-btn-sm" id="qrClear">清除</button>'
+      +     '<span class="a-icon-hint">留空则不显示二维码</span>'
+      +   '</div></div></div>'
+
+      + '<div class="a-card a-card--tone-amber" style="margin-top:18px;"><h2>页脚显示项</h2>'
+      + '<p class="a-card-hint">全部关闭时，前台页脚整块隐藏，不会留空白</p>'
+      + SHOWS.map(function (x) { return sw(x[0], x[1], x[2]); }).join('') + '</div>'
+
+      + '<div class="a-card a-card--tone-red" style="margin-top:18px;"><h2>登录方式</h2>'
+      + '<p class="a-card-hint">关闭后，前台对应的登录按钮会置灰，直接访问接口也会被拒绝</p>'
+      + OAUTH.map(function (x) { return sw(x[0], x[1], ''); }).join('') + '</div>'
+
+      + '<div class="a-card a-card--tone-purple" style="margin-top:18px;"><h2>SEO</h2>'
+      + '<p class="a-card-hint">留空则用默认标题和描述</p>'
+      + '<div class="a-form-row"><label>关键词</label><input data-key="seo_keywords" value="' + esc(s.seo_keywords || '') + '"></div>'
+      + '<div class="a-form-row"><label>描述</label><textarea data-key="seo_description" rows="3">' + esc(s.seo_description || '') + '</textarea></div>'
+      + '</div>'
+
+      + '<div class="a-save-bar">'
+      +   '<button class="a-btn a-btn-primary" id="sSave">保存全部设置</button>'
+      +   '<a class="a-btn" href="index.html" target="_blank" rel="noopener">查看前台</a>'
+      + '</div>';
+
+    var preview = root.querySelector('#qrPreview');
+    function paintQr() {
+      preview.innerHTML = qrPath
+        ? '<img src="/' + esc(qrPath) + '" alt="">'
+        : '<span class="a-icon-empty">无</span>';
     }
+    paintQr();
 
-    root.innerHTML = '<div class="a-card">'
-      + '<h2 style="margin-bottom:4px;">页脚显示项</h2>'
-      + '<p style="font-size:12.5px;color:#8a92a0;margin:0 0 8px;">全部关闭时，前台页脚整块隐藏，不会留空白。</p>'
-      + SWITCHES.map(function (x) { return sw(x[0], x[1], x[2]); }).join('')
-      + '</div>'
+    root.querySelector('#qrPick').addEventListener('click', function () {
+      pickMedia('选择二维码图片', function (path) { qrPath = path; paintQr(); });
+    });
+    root.querySelector('#qrClear').addEventListener('click', function () { qrPath = ''; paintQr(); });
 
-      + '<div class="a-card" style="margin-top:16px;">'
-      + '<h2>页脚内容</h2>'
-      + FIELDS.map(field).join('')
-      + '</div>'
-
-      + '<div class="a-card" style="margin-top:16px;">'
-      + '<h2>登录方式</h2>'
-      + '<p style="font-size:12.5px;color:#8a92a0;margin:0 0 8px;">关闭后，前台对应的登录按钮会置灰，直接访问也会被拒绝。</p>'
-      + OAUTH.map(function (x) { return sw(x[0], x[1], ''); }).join('')
-      + '</div>'
-
-      + '<div style="margin-top:18px;"><button class="a-btn a-btn-primary" id="fSave">保存全部设置</button></div>';
-
-    root.querySelector('#fSave').addEventListener('click', function () {
+    root.querySelector('#sSave').addEventListener('click', function () {
       var payload = {};
-
-      root.querySelectorAll('[data-sw]').forEach(function (el) {
-        payload[el.dataset.sw] = el.checked ? '1' : '0';
-      });
-      root.querySelectorAll('[data-key]').forEach(function (el) {
-        payload[el.dataset.key] = el.value.trim();
-      });
+      root.querySelectorAll('[data-key]').forEach(function (el) { payload[el.dataset.key] = el.value.trim(); });
+      root.querySelectorAll('[data-sw]').forEach(function (el) { payload[el.dataset.sw] = el.checked ? '1' : '0'; });
+      payload.footer_qr = qrPath;
 
       API.put('/admin/settings', payload)
         .then(function () { toast('已保存，刷新前台即可看到效果'); })

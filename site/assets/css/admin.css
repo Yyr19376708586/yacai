@@ -1226,3 +1226,116 @@ body.perm-edit #sReset { display: none !important; }
   margin-top: 10px;
 }
 .a-order-note-foot span { font-size: 11.5px; color: #9aa1ad; }
+
+/* ================= 分区着色的卡片（设置页等） ================= */
+.a-card-hint {
+  font-size: 12.5px;
+  color: #8a94a6;
+  margin: -4px 0 14px;
+  line-height: 1.6;
+}
+
+.a-card--tone-blue,
+.a-card--tone-green,
+.a-card--tone-amber,
+.a-card--tone-red,
+.a-card--tone-purple {
+  position: relative;
+  border: 1px solid rgba(15, 23, 42, .06);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
+  overflow: hidden;
+}
+
+.a-card--tone-blue::before,
+.a-card--tone-green::before,
+.a-card--tone-amber::before,
+.a-card--tone-red::before,
+.a-card--tone-purple::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  border-radius: 4px 0 0 4px;
+}
+
+.a-card--tone-blue   { background: linear-gradient(135deg, rgba(59,130,246,.085) 0%, rgba(59,130,246,.02) 38%, #fff 72%); }
+.a-card--tone-blue::before   { background: linear-gradient(180deg, #60a5fa, #3b82f6); }
+.a-card--tone-blue h2   { color: #1d4ed8; }
+
+.a-card--tone-green  { background: linear-gradient(135deg, rgba(34,197,94,.085) 0%, rgba(34,197,94,.02) 38%, #fff 72%); }
+.a-card--tone-green::before  { background: linear-gradient(180deg, #4ade80, #16a34a); }
+.a-card--tone-green h2  { color: #15803d; }
+
+.a-card--tone-amber  { background: linear-gradient(135deg, rgba(245,158,11,.10) 0%, rgba(245,158,11,.02) 38%, #fff 72%); }
+.a-card--tone-amber::before  { background: linear-gradient(180deg, #fbbf24, #d97706); }
+.a-card--tone-amber h2  { color: #b45309; }
+
+.a-card--tone-red    { background: linear-gradient(135deg, rgba(239,68,68,.085) 0%, rgba(239,68,68,.02) 38%, #fff 72%); }
+.a-card--tone-red::before    { background: linear-gradient(180deg, #f87171, #dc2626); }
+.a-card--tone-red h2    { color: #b91c1c; }
+
+.a-card--tone-purple { background: linear-gradient(135deg, rgba(139,92,246,.085) 0%, rgba(139,92,246,.02) 38%, #fff 72%); }
+.a-card--tone-purple::before { background: linear-gradient(180deg, #a78bfa, #7c3aed); }
+.a-card--tone-purple h2 { color: #6d28d9; }
+
+.a-card--tone-blue h2,
+.a-card--tone-green h2,
+.a-card--tone-amber h2,
+.a-card--tone-red h2,
+.a-card--tone-purple h2 {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .2px;
+}
+
+/* 开关行（列表式） */
+.a-switch-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 2px;
+  border-bottom: 1px dashed rgba(15, 23, 42, .07);
+  cursor: pointer;
+}
+.a-switch-row:last-child { border-bottom: 0; padding-bottom: 2px; }
+.a-switch-row input[type="checkbox"] { position: absolute; opacity: 0; width: 0; height: 0; }
+.a-switch-row .a-switch-track { margin-top: 2px; flex: 0 0 auto; }
+.a-switch-row .a-switch-label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  white-space: normal;
+  line-height: 1.5;
+}
+.a-switch-row .a-switch-label b {
+  font-size: 13px;
+  font-weight: 600;
+  color: #2b3a30;
+}
+/* 选中时不要继承橙色，保持中性深色 */
+.a-switch-row input:checked ~ .a-switch-label,
+.a-switch-row input:checked ~ .a-switch-label b { color: #111827; }
+.a-switch-row .a-switch-label i {
+  font-style: normal;
+  font-size: 12px;
+  color: #9aa8a0;
+}
+
+/* 底部保存条 */
+.a-save-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 20px;
+  padding: 14px 0 4px;
+  background: linear-gradient(180deg, rgba(247,249,251,0), #f7f9fb 45%);
+}
+
+@media (max-width: 720px) {
+  .a-card--tone-blue, .a-card--tone-green, .a-card--tone-amber,
+  .a-card--tone-red, .a-card--tone-purple { padding-left: 16px; }
+  .a-save-bar { flex-wrap: wrap; }
+}
