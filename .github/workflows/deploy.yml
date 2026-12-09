@@ -12,12 +12,46 @@ jobs:
       - name: 拉取代码
         uses: actions/checkout@v4
 
+      - name: 检查密钥格式
+        run: |
+          set +e
+          echo "密钥长度: ${#SSH_KEY}"
+          FIRST_LINE=$(printf '%s' "$SSH_KEY" | head -1)
+          LAST_LINE=$(printf '%s' "$SSH_KEY" | tail -1)
+          echo "首行: $FIRST_LINE"
+          echo "末行: $LAST_LINE"
+          if printf '%s' "$SSH_KEY" | grep -q "BEGIN OPENSSH PRIVATE KEY"; then
+            echo "✅ 找到私钥开头"
+          else
+            echo "❌ 没有找到 'BEGIN OPENSSH PRIVATE KEY'，说明 SSH_KEY 粘错了"
+            echo "   请只复制 -----BEGIN 到 END----- 之间的内容"
+            exit 1
+          fi
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+
       - name: 配置 SSH
         run: |
           mkdir -p ~/.ssh
-          echo "${{ secrets.SSH_KEY }}" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null
+          ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null 2>&1 \
+            && echo "✅ 私钥格式有效" \
+            || { echo "❌ 私钥解析失败，可能是换行丢失或内容残缺"; exit 1; }
+          ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          echo "✅ SSH 配置完成"
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+
+      - name: 测试连接
+        run: |
+          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o ConnectTimeout=20 "$SSH_USER@$SSH_HOST" "echo 连接成功 && whoami && pwd"
+        env:
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
 
       - name: 同步文件到服务器
         run: |
@@ -30,20 +64,25 @@ jobs:
             --exclude 'console.log' \
             --exclude 'stderr.log' \
             --exclude 'site/assets/uploads' \
-            -e "ssh -p ${{ secrets.SSH_PORT }} -i ~/.ssh/deploy_key" \
-            ./ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:~/domains/yacai.shop/hbuilds/current/nodejs/
-
-      - name: 安装依赖（package.json 有变化时）
-        run: |
-          ssh -p ${{ secrets.SSH_PORT }} -i ~/.ssh/deploy_key ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            "cd ~/domains/yacai.shop/hbuilds/current/nodejs && /opt/alt/alt-nodejs22/root/bin/npm install --omit=dev --no-audit --no-fund --loglevel=error 2>&1 | tail -5"
+            -e "ssh -p $SSH_PORT -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
+            ./ "$SSH_USER@$SSH_HOST:~/domains/yacai.shop/hbuilds/current/nodejs/"
+        env:
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
 
       - name: 重启应用
         run: |
-          ssh -p ${{ secrets.SSH_PORT }} -i ~/.ssh/deploy_key ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            "touch ~/domains/yacai.shop/hbuilds/current/nodejs/tmp/restart.txt && echo 已重启"
+          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" \
+            "touch ~/domains/yacai.shop/hbuilds/current/nodejs/tmp/restart.txt && echo ✅ 已重启"
+        env:
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
 
       - name: 线上健康检查
         run: |
-          sleep 6
-          curl -s --max-time 20 https://yacai.shop/api/health
+          sleep 8
+          echo "--- 健康接口 ---"
+          curl -s --max-time 25 https://yacai.shop/api/health
+          echo ""
