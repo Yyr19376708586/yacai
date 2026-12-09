@@ -1,0 +1,16 @@
+'use strict';
+
+/**
+ * 后台路由汇总
+ */
+const express = require('express');
+const router = express.Router();
+
+router.use(require('./auth'));
+router.use(require('./content'));
+router.use(require('./ops'));
+router.use('/templates', require('./templates'));
+router.use('/stats', require('./stats'));
+router.use(require('./upload'));
+
+module.exports = router;

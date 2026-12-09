@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>产品展示 · 上海上雅塑料高分子材料有限公司</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/pages.css">
+  <link rel="stylesheet" href="assets/css/product-modal.css">
+  <link rel="stylesheet" href="assets/css/user-widget.css">
+  <link rel="stylesheet" href="assets/css/responsive.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="logo" href="index.html">
+      <img src="assets/images/brand/logo.png" alt="雅彩 logo">
+      <span class="logo-text">上海上雅塑料高分子材料有限公司</span>
+    </a>
+    <nav class="nav">
+      <a href="index.html">网站首页</a>
+      <a href="about.html">关于我们</a>
+      <a href="products.html" class="active">产品展示</a>
+      <a href="cases.html">工程案例</a>
+      <a href="news.html">新闻资讯</a>
+      <a href="appointment.html">在线预约</a>
+      <a href="contact.html">联系我们</a>
+    </nav>
+    <div class="hotline">
+      <span class="hotline-label">全国统一咨询热线</span>
+      <strong>021-59214896</strong>
+    </div>
+    <div class="user-widget" id="userSlot"></div>
+  </div>
+</header>
+
+<main>
+  <div class="page-head">
+    <div class="wrap">
+      <h1>产品展示</h1>
+      <div class="crumb"><a href="index.html">首页</a> / 产品展示</div>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="filters" id="productFilters"><a href="javascript:void(0)" class="active" data-filter="">全部</a></div>
+
+      <div class="card-grid" id="productGrid"><div class="a-empty" style="grid-column:1/-1;text-align:center;color:#8a9a90;padding:40px 0;">加载中…</div></div>
+
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer" id="siteFooter"></footer>
+
+<!-- 产品详情 / 订购弹窗 -->
+<div class="pm-modal" id="pmModal" hidden>
+  <div class="pm-backdrop" data-pm-close></div>
+  <div class="pm-dialog" role="dialog" aria-modal="true" aria-labelledby="pmTitle">
+    <button class="pm-close" type="button" data-pm-close aria-label="关闭">×</button>
+
+    <div class="pm-head">
+      <h2 id="pmTitle"></h2>
+      <p id="pmSub"></p>
+    </div>
+
+    <div class="pm-grid">
+      <div class="pm-gallery">
+        <div class="pm-main-img"><img id="pmMainImg" src="" alt=""></div>
+        <div class="pm-thumbs" id="pmThumbs"></div>
+      </div>
+
+      <div class="pm-info">
+        <div class="pm-price-card">
+          <div class="pm-price" id="pmPrice"></div>
+          <div class="pm-price-meta">
+            <span>市场价：<b id="pmMarket">—</b></span>
+            <span>起订：<b id="pmMin">—</b></span>
+            
+          </div>
+        </div>
+
+        <div class="pm-tags" id="pmTags"></div>
+        <p class="pm-desc" id="pmDesc"></p>
+
+        <div class="pm-region" id="pmRegion" role="group" aria-label="配送地区">
+          <button type="button" class="pm-region-btn is-active" data-region="cn">国内</button>
+          <button type="button" class="pm-region-btn" data-region="intl">海外</button>
+        </div>
+
+        <div class="pm-buy-row">
+          <div class="pm-qty">
+            <button type="button" id="pmQtyMinus" aria-label="减少">−</button>
+            <input type="text" id="pmQtyInput" value="1" inputmode="decimal" aria-label="数量">
+            <button type="button" id="pmQtyPlus" aria-label="增加">+</button>
+          </div>
+          <span class="pm-unit" id="pmUnit">吨</span>
+          <div class="pm-total">小计<strong id="pmTotal">¥0</strong></div>
+        </div>
+
+        <div class="pm-limit" id="pmLimit"></div>
+
+        <div class="pm-actions">
+          <button class="btn btn-primary" type="button" id="pmBuyBtn">立即订购</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="pm-tabs">
+      <button class="pm-tab is-active" type="button" data-pm-tab="detail">商品详情</button>
+      <button class="pm-tab" type="button" data-pm-tab="spec">规格参数</button>
+      <button class="pm-tab" type="button" data-pm-tab="order">订购信息</button>
+    </div>
+
+    <div class="pm-pane is-active" data-pm-pane="detail">
+      <div class="pm-rich" id="pmIntro"></div>
+    </div>
+
+    <div class="pm-pane" data-pm-pane="spec">
+      <table class="pm-spec-table"><tbody id="pmSpecs"></tbody></table>
+    </div>
+
+    <div class="pm-pane" data-pm-pane="order">
+      <div class="pm-order-summary" id="pmOrderSummary"></div>
+      <form class="pm-order-form" id="pmOrderForm" novalidate>
+        <div class="pm-form-row"><label>联系人 <em>*</em></label><input type="text" name="name" placeholder="怎么称呼你"></div>
+        <div class="pm-form-row"><label>手机号 <em>*</em></label><input type="tel" name="phone" placeholder="方便联系的手机号" pattern="[0-9]{6,15}"></div>
+        <div class="pm-form-row"><label>收货地址</label><input type="text" name="address" placeholder="省 / 市 / 区 详细地址"></div>
+        <div class="pm-form-row"><label>备注</label><textarea name="remark" placeholder="例如：需要开专票、指定发货时间"></textarea></div>
+        <button class="btn btn-primary" type="submit">提交订单</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/i18n-dict.js"></script>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/track.js"></script>
+<script src="assets/js/common.js"></script>
+<script src="assets/js/footer.js"></script>
+<script src="assets/js/product-modal.js"></script>
+<script src="assets/js/page-products.js"></script>
+</body>
+</html>

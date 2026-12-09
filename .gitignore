@@ -1,0 +1,15 @@
+node_modules/
+.env
+.env.local
+*.log
+logs/
+backups/
+reference/
+site/_devuser.html
+site/_phone.html
+.DS_Store
+Thumbs.db
+
+# 用户上传的文件不进仓库（部署后在服务器上单独维护）
+site/assets/uploads/*
+!site/assets/uploads/.gitkeep

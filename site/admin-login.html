@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>后台登录 · 雅彩</title>
+  <link rel="stylesheet" href="assets/css/admin.css">
+</head>
+<body class="admin-login">
+
+<div class="a-login-card">
+  <h1>雅彩后台</h1>
+  <p class="sub">用网站账号登录，账号需具备后台权限</p>
+
+  <div class="a-login-err" id="loginErr" hidden></div>
+
+  <form id="loginForm" novalidate>
+    <div class="a-form-row">
+      <label>账号</label>
+      <input id="username" autocomplete="username" placeholder="手机号 / 账号 / 邮箱">
+    </div>
+    <div class="a-form-row">
+      <label>密码</label>
+      <input id="password" type="password" autocomplete="current-password" placeholder="请输入密码">
+    </div>
+    <button class="a-btn a-btn-primary" type="submit" id="loginBtn" style="width:100%;height:42px;margin-top:6px;">登 录</button>
+  </form>
+
+
+  <div style="text-align:center;margin-top:14px;">
+    <a href="index.html" style="font-size:12.5px;color:#6b7280;text-decoration:none;">← 返回网站首页</a>
+  </div>
+</div>
+
+<script>
+(function () {
+  var form = document.getElementById('loginForm');
+  var err = document.getElementById('loginErr');
+  var btn = document.getElementById('loginBtn');
+
+  function showErr(msg) { err.textContent = msg; err.hidden = false; }
+
+  // 已登录且有权直接进后台
+  fetch('/api/admin/me', { credentials: 'same-origin' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (json) { if (json && json.ok) location.replace('admin.html'); })
+    .catch(function () {});
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var username = document.getElementById('username').value.trim();
+    var password = document.getElementById('password').value;
+    if (!username || !password) return showErr('请输入账号和密码');
+
+    btn.disabled = true;
+    btn.textContent = '登录中…';
+
+    fetch('/api/admin/login', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: username, password: password })
+    }).then(function (res) {
+      return res.json().catch(function () { return { ok: false, error: '响应异常' }; })
+        .then(function (json) {
+          if (!res.ok || !json.ok) throw new Error(json.error || '登录失败');
+          return json;
+        });
+    }).then(function () {
+      location.replace('admin.html');
+    }).catch(function (e2) {
+      showErr(e2.message || '登录失败');
+      btn.disabled = false;
+      btn.textContent = '登 录';
+    });
+  });
+})();
+</script>
+</body>
+</html>
