@@ -1,0 +1,49 @@
+name: 部署到 Hostinger
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 拉取代码
+        uses: actions/checkout@v4
+
+      - name: 配置 SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: 同步文件到服务器
+        run: |
+          rsync -rlptz --delete \
+            --exclude '.git' \
+            --exclude '.github' \
+            --exclude '.env' \
+            --exclude 'node_modules' \
+            --exclude 'tmp' \
+            --exclude 'console.log' \
+            --exclude 'stderr.log' \
+            --exclude 'site/assets/uploads' \
+            -e "ssh -p ${{ secrets.SSH_PORT }} -i ~/.ssh/deploy_key" \
+            ./ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:~/domains/yacai.shop/hbuilds/current/nodejs/
+
+      - name: 安装依赖（package.json 有变化时）
+        run: |
+          ssh -p ${{ secrets.SSH_PORT }} -i ~/.ssh/deploy_key ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+            "cd ~/domains/yacai.shop/hbuilds/current/nodejs && /opt/alt/alt-nodejs22/root/bin/npm install --omit=dev --no-audit --no-fund --loglevel=error 2>&1 | tail -5"
+
+      - name: 重启应用
+        run: |
+          ssh -p ${{ secrets.SSH_PORT }} -i ~/.ssh/deploy_key ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+            "touch ~/domains/yacai.shop/hbuilds/current/nodejs/tmp/restart.txt && echo 已重启"
+
+      - name: 线上健康检查
+        run: |
+          sleep 6
+          curl -s --max-time 20 https://yacai.shop/api/health
