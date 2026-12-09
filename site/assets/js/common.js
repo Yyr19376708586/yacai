@@ -629,7 +629,7 @@
         btn.addEventListener('click', function () {
           // 已发货及之后不能取消
           if (Number(btn.dataset.st) >= 2) {
-            uwNotice('订单已发货，无法取消', '货物已发出，如需修改或退货请联系客服 021-59214896。');
+            uwNotice('订单已发货，无法取消', '货物已发出，如需修改或退货请联系客服 ' + sitePhone() + '。');
             return;
           }
           var id = btn.dataset.cancel;
@@ -833,6 +833,36 @@
     });
   }
 
+  /* ---------- 站点信息填充 ----------
+     页面上带 data-site="key" 的元素，自动用后台「站点设置」里的值覆盖
+     这样改电话/地址/邮箱只需要改后台，不用动 8 个 HTML 文件 */
+  var siteInfo = {};
+
+  function fillSiteInfo() {
+    fetch('/api/public/site', { credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.ok || !j.data || !j.data.settings) return;
+        siteInfo = j.data.settings;
+        window.YC.siteInfo = siteInfo;
+
+        document.querySelectorAll('[data-site]').forEach(function (el) {
+          var v = siteInfo[el.dataset.site];
+          if (v !== undefined && v !== null && String(v).trim() !== '') {
+            el.textContent = v;
+          }
+        });
+      })
+      .catch(function () { /* 拿不到就保留 HTML 里的默认值 */ });
+  }
+
+  /* 页面上"联系客服"之类的文案用：拿当前电话，拿不到用默认值 */
+  function sitePhone() {
+    var p = siteInfo.site_phone || '021-59214896';
+    return String(p).split(/[\/、,，]/)[0].trim();
+  }
+
+  fillSiteInfo();
   /* 先渲染游客态，再异步拉取会话 */
   renderGuest();
 

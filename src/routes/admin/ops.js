@@ -445,6 +445,25 @@ router.put('/settings', requireWrite, wrap(async function (req, res) {
     );
   }
   require('../../utils/settings').clear();
+
+  // 站点设置里的电话/邮箱/地址改了之后，同步到「联系通道」里同类目的第一条，
+  // 避免出现"后台改了号，联系我们页面还是旧的"
+  const SYNC = [
+    ['site_phone', 'phone'],
+    ['site_email', 'email'],
+    ['site_address', 'address'],
+    ['footer_hours', 'hours']
+  ];
+  for (const [key, type] of SYNC) {
+    if (b[key] === undefined) continue;
+    const val = String(b[key] || '').trim();
+    if (!val) continue;
+    await db.execute(
+      'UPDATE contact_channels SET channel_value = ? WHERE type = ? ORDER BY sort ASC, id ASC LIMIT 1',
+      [val, type]
+    );
+  }
+
   await logOperation(req.admin.id, 'settings', 'update', null, keys, req);
   ok(res, { updated: keys.length });
 }));
