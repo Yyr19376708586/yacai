@@ -666,12 +666,29 @@
   }
 
   /* 可绑定的社交账号行 */
-  function socialRow(type, name, value) {
-    var bound = !!value;
+  /* 第三方唯一 ID 太长，展示时脱敏；能拿到邮箱就优先显示邮箱 */
+  function maskId(v) {
+    var s = String(v || '');
+    if (s.length <= 8) return s;
+    return s.slice(0, 4) + '****' + s.slice(-4);
+  }
+
+  function socialDisplay(type, id, email) {
+    if (!id) return '';
+    var e = String(email || '');
+    if (e && ((type === 'google' && /@(gmail|googlemail)\./i.test(e)) || (type === 'facebook' && /@(facebook)\./i.test(e)))) {
+      return e;
+    }
+    return maskId(id);
+  }
+
+  function socialRow(type, name, raw, display) {
+    var bound = !!raw;
+    var text = bound ? (display || maskId(raw)) : '';
     return '<li>'
       + '<span class="bind-name">' + name + '</span>'
-      + '<span class="bind-val' + (bound ? ' is-on' : '') + '">' + (bound ? esc(value) : '') + '</span>'
-      + '<button class="bind-action" type="button" data-bind="' + type + '" data-value="' + esc(value || '') + '">'
+      + '<span class="bind-val' + (bound ? ' is-on' : '') + '">' + (bound ? esc(text) : '') + '</span>'
+      + '<button class="bind-action" type="button" data-bind="' + type + '" data-value="' + esc(raw || '') + '">'
       + (bound ? '解绑' : '绑定') + '</button>'
       + '</li>';
   }
@@ -715,9 +732,9 @@
       +       '<ul class="bind-list">'
       +         infoRow('手机号', maskPhone(me.phone), !!me.phone)
       +         infoRow('邮箱', me.email, !!me.email)
-      +         socialRow('wechat', '微信', me.wechat)
-      +         socialRow('google', 'Google', me.google_id)
-      +         socialRow('facebook', 'Facebook', me.facebook_id)
+      +         socialRow('wechat', '微信', me.wechat, me.wechat ? '已绑定' : '')
+      +         socialRow('google', 'Google', me.google_id, socialDisplay('google', me.google_id, me.email))
+      +         socialRow('facebook', 'Facebook', me.facebook_id, socialDisplay('facebook', me.facebook_id, me.email))
       +       '</ul>'
       +     '<div class="up-note">手机号、邮箱、微信、Google、Facebook 各自只能绑定一个账号，已绑定过的无法重复使用。</div>'
       +     '</div>'
