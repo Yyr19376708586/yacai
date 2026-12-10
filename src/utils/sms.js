@@ -227,6 +227,17 @@ async function sendCode(phone, code, options) {
     throw new Error('手机号格式不正确');
   }
 
+  /* 演示模式：只对白名单号码生效，短信没开通时把验证码直接返回前端
+     用法：SMS_DEMO=1 SMS_DEMO_PHONES=13560980816 */
+  const demoList = String(process.env.SMS_DEMO_PHONES || '').split(',').map(function (s) { return s.trim().replace(/^\+?86/, ''); }).filter(Boolean);
+  if (process.env.SMS_DEMO === '1' && demoList.indexOf(c.number) >= 0) {
+    const configured = c.isCN ? (readyCN() || readyPNVS()) : readyINTL();
+    if (!configured) {
+      console.log('[sms:demo] 白名单号码 ' + c.number + ' 走演示模式，验证码：' + code);
+      return { provider: 'demo', mock: true, intl: !c.isCN };
+    }
+  }
+
   // 国际号码必须单独开通
   if (!c.isCN && !readyINTL() && PROVIDER === 'aliyun') {
     throw new Error('国际短信未开通（缺少 ALIYUN_SMS_SIGN_NAME_INTL / ALIYUN_SMS_TEMPLATE_CODE_INTL）');
