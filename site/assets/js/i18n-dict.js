@@ -315,4 +315,11 @@ window.I18N_DICT = {
   '编辑': 'Editor',
   '只读': 'Read-only',
   '超级管理员': 'Super Admin'
+    ,'手机号 / 邮箱': 'Phone / Email'
+    ,'手机号或邮箱，例如 13800001111 或 name@qq.com': 'Phone or email, e.g. 13800001111 or name@qq.com'
+    ,'手机号会收到短信，邮箱会收到邮件': 'SMS for phone, email for mail'
+    ,'验证码会发送到该邮箱，请注意查收（可能在垃圾箱）': 'The code will be sent to this email (check spam)'
+    ,'请先填写手机号或邮箱': 'Enter your phone or email first'
+    ,'格式不正确，请填写手机号或邮箱': 'Invalid phone or email'
+    ,'请输入有效的手机号或邮箱': 'Enter a valid phone or email'
 }

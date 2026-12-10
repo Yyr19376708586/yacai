@@ -240,15 +240,26 @@
   var fReg = document.getElementById('formRegister');
   var fForgot = document.getElementById('formForgot');
 
+  if (fReg && document.getElementById('codeHintReg')) {
+    var regHint = document.getElementById('codeHintReg');
+    fReg.account.addEventListener('input', function () {
+      var v = (fReg.account.value || '').trim();
+      if (isEmail(v)) regHint.textContent = t('验证码会发送到该邮箱，请注意查收（可能在垃圾箱）', 'Code goes to this email, check spam too');
+      else regHint.textContent = t('手机号会收到短信，邮箱会收到邮件', 'Phone gets SMS, email gets a mail');
+    });
+  }
+
   if (fReg && document.getElementById('sendCodeBtnReg')) {
     makeCodeSender({
       btn: document.getElementById('sendCodeBtnReg'),
       hint: document.getElementById('codeHintReg'),
       getTarget: function () {
-        var phone = (fReg.phone.value || '').replace(/\D/g, '');
-        if (!phone) return { error: t('请先填写手机号', 'Enter your phone first') };
-        if (!isPhone(phone)) return { error: t('手机号格式不正确', 'Invalid phone number') };
-        return { value: phone };
+        var acc = (fReg.account.value || '').trim();
+        if (!acc) return { error: t('请先填写手机号或邮箱', 'Enter your phone or email first') };
+        if (isEmail(acc)) return { value: acc, channel: 'email' };
+        var phone = acc.replace(/\D/g, '');
+        if (!isPhone(phone)) return { error: t('格式不正确，请填写手机号或邮箱', 'Invalid phone or email') };
+        return { value: phone, channel: 'sms' };
       }
     });
   }
@@ -296,12 +307,14 @@
   if (fReg) {
     fReg.addEventListener('submit', function (e) {
       e.preventDefault();
-      var phone = (fReg.phone.value || '').replace(/\D/g, '');
+      var accRaw = (fReg.account.value || '').trim();
+      var isMail = isEmail(accRaw);
+      var phone = isMail ? accRaw : accRaw.replace(/\D/g, '');
       var code = (fReg.code.value || '').trim();
       var p1 = fReg.password.value || '';
       var p2 = fReg.password2.value || '';
 
-      if (!isPhone(phone)) return showError(t('请输入有效的手机号', 'Enter a valid phone number'));
+      if (!isMail && !isPhone(phone)) return showError(t('请输入有效的手机号或邮箱', 'Enter a valid phone or email'));
       if (!/^\d{6}$/.test(code)) return showError(t('请输入 6 位验证码', 'Enter the 6-digit code'));
       if (p1.length < 6) return showError(t('密码至少 6 位', 'Password must be at least 6 characters'));
       if (p1 !== p2) return showError(t('两次输入的密码不一致', 'Passwords do not match'));
