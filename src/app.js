@@ -37,6 +37,7 @@ const db = require('./config/db');
 const { notFound, errorHandler } = require('./middlewares/error');
 
 const app = express();
+app.set('etag', false); // API 不需要 ETag，避免 304 复用旧响应
 const isProd = env.env === 'production';
 
 app.disable('x-powered-by');
@@ -86,6 +87,14 @@ app.use('/api', function (req, res, next) {
       console.log('[api]', req.method, req.originalUrl, res.statusCode, (Date.now() - start) + 'ms');
     }
   });
+  next();
+});
+
+/* API 一律不缓存：避免浏览器缓存 401（未登录）导致登录后界面不刷新 */
+app.use('/api', function (req, res, next) {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.set('Pragma', 'no-cache');
+  res.removeHeader('ETag');
   next();
 });
 

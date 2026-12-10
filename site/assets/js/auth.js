@@ -299,7 +299,7 @@
       api('POST', '/auth/login', { account: account, password: pwd }).then(function (user) {
         toast(t('登录成功，正在跳转…', 'Signed in, redirecting…'));
         var target = nextUrl();
-        setTimeout(function () { location.href = target; }, 600);
+        setTimeout(function () { location.replace(target); }, 600);
         void user;
       }).catch(function (err) {
         showError(err.message);
@@ -332,7 +332,7 @@
       api('POST', '/auth/register', { account: phone, password: p1, code: code }).then(function () {
         toast(t('注册成功，正在跳转…', 'Registered, redirecting…'));
         var target2 = nextUrl();
-        setTimeout(function () { location.href = target2; }, 600);
+        setTimeout(function () { location.replace(target2); }, 600);
       }).catch(function (err) {
         showError(err.message);
         btn.disabled = false; btn.textContent = t('注 册', 'Sign Up');

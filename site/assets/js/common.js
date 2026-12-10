@@ -28,6 +28,7 @@
     return fetch(API_BASE + url, {
       method: method,
       credentials: 'same-origin',
+      cache: method === 'GET' ? 'no-store' : 'default',
       headers: { 'Content-Type': 'application/json' },
       body: body ? JSON.stringify(body) : undefined
     }).then(function (res) {
@@ -898,5 +899,18 @@
   }).catch(function () {
     window.YC.me = null;
     renderGuest();
+  });
+
+  /* 从浏览器往返缓存（bfcache）恢复时，页面不会重新执行脚本，
+     这里主动重新拉一次会话，避免"注册完回到首页还是游客态" */
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    api('GET', '/auth/me').then(function (me) {
+      window.YC.me = me;
+      renderUser(me);
+    }).catch(function () {
+      window.YC.me = null;
+      renderGuest();
+    });
   });
 })();
