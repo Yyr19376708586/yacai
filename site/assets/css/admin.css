@@ -922,8 +922,28 @@ body.perm-edit #sReset { display: none !important; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.a-media-actions { display: none; gap: 10px; margin-top: 6px; }
-.a-media-card:hover .a-media-actions { display: flex; }
+/* 悬浮操作条改为绝对定位浮层：不占布局高度，hover 时页面不会抖 */
+.a-media-actions {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .95);
+  box-shadow: 0 4px 14px rgba(16, 24, 40, .10);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity .15s;
+}
+.a-media-card:hover .a-media-actions,
+.a-media-card:focus-within .a-media-actions {
+  visibility: visible;
+  opacity: 1;
+}
 .a-media-actions button {
   border: 0; background: none; padding: 0;
   font-family: inherit; font-size: 11.5px;
