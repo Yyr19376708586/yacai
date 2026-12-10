@@ -41,6 +41,23 @@ async function columnsOf(name) {
   );
 }
 
+/* 查外键关系：本表指向别人（出）、别人指向本表（入） */
+async function relationsOf(table) {
+  const outbound = await db.query(
+    'SELECT k.COLUMN_NAME AS col, k.REFERENCED_TABLE_NAME AS refTable, k.REFERENCED_COLUMN_NAME AS refCol ' +
+    'FROM information_schema.KEY_COLUMN_USAGE k ' +
+    'WHERE k.TABLE_SCHEMA = DATABASE() AND k.TABLE_NAME = ? AND k.REFERENCED_TABLE_NAME IS NOT NULL',
+    [table]
+  );
+  const inbound = await db.query(
+    'SELECT k.TABLE_NAME AS tbl, k.COLUMN_NAME AS col ' +
+    'FROM information_schema.KEY_COLUMN_USAGE k ' +
+    'WHERE k.TABLE_SCHEMA = DATABASE() AND k.REFERENCED_TABLE_NAME = ? AND k.TABLE_NAME <> ?',
+    [table, table]
+  );
+  return { outbound: outbound, inbound: inbound };
+}
+
 /* GET /admin/db/tables */
 router.get('/tables', wrap(async function (req, res) {
   if (!onlyTop(req, res)) return;
@@ -98,9 +115,19 @@ router.get('/:table', wrap(async function (req, res) {
     args.concat([pageSize, (page - 1) * pageSize])
   );
 
+  const rel = await relationsOf(table);
+
+  /* 标出哪些列是外键，前端要显示关联提示 */
+  rel.outbound.forEach(function (r) {
+    cols.forEach(function (c) {
+      if (c.name === r.col) { c.fk = { table: r.refTable, column: r.refCol }; }
+    });
+  });
+
   ok(res, {
     table: table,
     pk: pk,
+    relations: rel,
     pkIsNumeric: pkCol ? ['int', 'bigint', 'smallint', 'tinyint', 'mediumint', 'decimal', 'float', 'double'].indexOf(pkCol.type) >= 0 : true,
     writable: BLOCK_WRITE.indexOf(table) < 0,
     columns: cols,
@@ -129,6 +156,21 @@ router.put('/:table/:id', wrap(async function (req, res) {
   });
   if (!names.length) return fail(res, '没有需要修改的字段', 400, 'EMPTY');
 
+  /* 外键校验：填的值必须在被引用的表里存在 */
+  const rel = await relationsOf(table);
+  for (const r of rel.outbound) {
+    if (names.indexOf(r.col) < 0) continue;
+    const v = values[r.col];
+    if (v === null || v === '') continue;              // 置空放行（字段可空时）
+    const hit = await db.queryOne(
+      'SELECT 1 AS ok FROM ' + ident(r.refTable) + ' WHERE ' + ident(r.refCol) + ' = ? LIMIT 1',
+      [v]
+    );
+    if (!hit) {
+      return fail(res, '字段 ' + r.col + ' 的值 ' + v + ' 在 ' + r.refTable + '.' + r.refCol + ' 里不存在', 400, 'FK_INVALID');
+    }
+  }
+
   const sets = names.map(function (n) { return ident(n) + ' = ?'; });
   const args = names.map(function (n) {
     const v = values[n];
@@ -149,6 +191,26 @@ router.put('/:table/:id', wrap(async function (req, res) {
   ok(res, { updated: names.length, table: table, id: id });
 }));
 
+/* GET /admin/db/:table/:id/refs —— 删除前查这一行被谁引用 */
+router.get('/:table/:id/refs', wrap(async function (req, res) {
+  if (!onlyTop(req, res)) return;
+  const table = String(req.params.table || '');
+  const id = String(req.params.id || '');
+  if (!(await tableExists(table))) return fail(res, '表不存在', 404, 'NO_TABLE');
+
+  const rel = await relationsOf(table);
+  const refs = [];
+  for (const r of rel.inbound) {
+    const c = await db.queryOne(
+      'SELECT COUNT(*) AS n FROM ' + ident(r.tbl) + ' WHERE ' + ident(r.col) + ' = ?',
+      [id]
+    );
+    const n = c ? Number(c.n) : 0;
+    if (n > 0) refs.push({ table: r.tbl, column: r.col, rows: n });
+  }
+  ok(res, { table: table, id: id, refs: refs });
+}));
+
 /* DELETE /admin/db/:table/:id */
 router.delete('/:table/:id', wrap(async function (req, res) {
   if (!onlyTop(req, res)) return;
@@ -160,6 +222,29 @@ router.delete('/:table/:id', wrap(async function (req, res) {
   const cols = await columnsOf(table);
   const pk = (cols.filter(function (c) { return c.colKey === 'PRI'; })[0] || {}).name;
   if (!pk) return fail(res, '该表没有主键', 400, 'NO_PK');
+
+  /* 删除前检查有没有别的表引用这一行 */
+  const force = String(req.query.force || '') === '1';
+  if (!force) {
+    const rel = await relationsOf(table);
+    const refs = [];
+    for (const r of rel.inbound) {
+      const c = await db.queryOne(
+        'SELECT COUNT(*) AS n FROM ' + ident(r.tbl) + ' WHERE ' + ident(r.col) + ' = ?',
+        [id]
+      );
+      const n = c ? Number(c.n) : 0;
+      if (n > 0) refs.push({ table: r.tbl, column: r.col, rows: n });
+    }
+    if (refs.length) {
+      return res.status(409).json({
+        ok: false,
+        error: '这一行还被其他数据引用，直接删除会留下孤儿数据',
+        code: 'FK_CONFLICT',
+        data: { relations: refs }
+      });
+    }
+  }
 
   const r = await db.execute('DELETE FROM ' + ident(table) + ' WHERE ' + ident(pk) + ' = ? LIMIT 1', [id]);
   try {

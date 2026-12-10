@@ -1521,3 +1521,30 @@ body.perm-edit #sReset { display: none !important; }
   color: #92400e;
   font-size: 12.5px;
 }
+/* 外键关联提示 */
+.a-fk-tag {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(59,130,246,.12);
+  color: #1d4ed8;
+  font-size: 10px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.a-fk-hint { color: #1d4ed8; }
+.a-db-rel {
+  margin: 0 0 12px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(59,130,246,.08), rgba(59,130,246,.02));
+  border-left: 3px solid #3b82f6;
+  font-size: 12.5px;
+  color: #334155;
+}
+.a-db-rel strong { display: block; margin-bottom: 6px; color: #1d4ed8; font-size: 12.5px; }
+.a-db-rel-h { margin: 8px 0 2px; color: #64748b; font-size: 12px; }
+.a-db-rel ul { margin: 4px 0 0 18px; padding: 0; }
+.a-db-rel li { margin: 2px 0; }
+.a-db-reflist { margin: 8px 0 0 18px; padding: 0; font-size: 13px; color: #92400e; }
+.a-db-reflist li { margin: 4px 0; }

@@ -2485,9 +2485,29 @@
         + esc(t.name) + '  (' + t.rows + ')</option>';
     }).join('');
 
+    /* 关联提示 */
+    var relHtml = '';
+    if (info && info.relations) {
+      var out = (info.relations.outbound || []).map(function (r) {
+        return '<li>本表 <b>' + esc(r.col) + '</b> → 引用 <b>' + esc(r.refTable) + '.' + esc(r.refCol) + '</b></li>';
+      }).join('');
+      var inb = (info.relations.inbound || []).map(function (r) {
+        return '<li><b>' + esc(r.tbl) + '.' + esc(r.col) + '</b> → 引用本表</li>';
+      }).join('');
+      if (out || inb) {
+        relHtml = '<div class="a-db-rel">'
+          + '<strong>关联关系</strong>'
+          + (out ? '<div class="a-db-rel-h">本表指向</div><ul>' + out + '</ul>' : '')
+          + (inb ? '<div class="a-db-rel-h">被以下表引用（删除时会被拦截）</div><ul>' + inb + '</ul>' : '')
+          + '</div>';
+      }
+    }
+
     var head = '', body = '';
     if (info && info.columns) {
-      head = info.columns.map(function (c) { return '<th>' + esc(c.name) + '</th>'; }).join('');
+      head = info.columns.map(function (c) {
+        return '<th>' + esc(c.name) + (c.fk ? ' <span class="a-fk-tag">FK</span>' : '') + '</th>';
+      }).join('');
       body = (info.list || []).map(function (row) {
         var tds = info.columns.map(function (c) {
           var v = row[c.name];
@@ -2515,7 +2535,8 @@
       + (info ? '<span style="color:#6b7280;font-size:12.5px;">' + esc(info.table) + ' · 共 ' + info.total + ' 行'
           + (info.writable ? '' : ' · 只读') + '</span>' : '')
       + '</div>'
-      + '<div class="a-db-warn">⚠️ 这里直接改数据库，改错会影响网站。修改前请确认字段含义；删除不可恢复。</div>'
+      + '<div class="a-db-warn">⚠️ 这里只能改<strong>数据行</strong>，不能改表结构；删除前会检查关联表。改动立即生效。</div>'
+      + relHtml
       + '<div class="a-table-wrap"><table class="a-table a-db-table"><thead><tr>' + head
       + '<th style="width:130px;">操作</th></tr></thead><tbody>'
       + (body || '<tr><td colspan="' + ((info ? info.columns.length : 1) + 1) + '"><div class="a-empty">没有数据</div></td></tr>')
@@ -2542,16 +2563,58 @@
         editDbRow(info, row);
       });
     });
+
     root.querySelectorAll('[data-del]').forEach(function (b) {
       b.addEventListener('click', function (e) {
         e.stopPropagation();
-        confirmBox('确定删除 ' + info.table + ' 里主键为 ' + b.dataset.del + ' 的这一行？删除后不可恢复。', function () {
-          API.del('/admin/db/' + encodeURIComponent(info.table) + '/' + encodeURIComponent(b.dataset.del))
-            .then(function () { toast('已删除'); route(); })
-            .catch(function (err) { toast(err.message); });
-        });
+        askDeleteRow(info, b.dataset.del);
       });
     });
+  }
+
+  /* 删除前先查引用，有引用就弹关联提示 */
+  async function askDeleteRow(info, id) {
+    var refs = [];
+    try {
+      var r = await API.get('/admin/db/' + encodeURIComponent(info.table) + '/' + encodeURIComponent(id) + '/refs');
+      refs = (r && r.refs) || [];
+    } catch (e) { /* 查不到就按无引用处理 */ }
+
+    if (!refs.length) {
+      confirmBox('确定删除 ' + info.table + ' 里主键为 ' + id + ' 的这一行？删除后不可恢复。', function () {
+        doDelete(info.table, id, false);
+      });
+      return;
+    }
+
+    var listHtml = refs.map(function (x) {
+      return '<li><b>' + esc(x.table) + '.' + esc(x.column) + '</b> 有 <b>' + x.rows + '</b> 行指向它</li>';
+    }).join('');
+
+    openModal({
+      title: '无法直接删除 · 存在关联数据',
+      width: 560,
+      body: '<p style="color:#b45309;font-size:13px;margin:0 0 10px;">'
+        + '这一行被下面这些数据引用，直接删除会产生孤儿数据：</p>'
+        + '<ul class="a-db-reflist">' + listHtml + '</ul>'
+        + '<p style="font-size:12.5px;color:#6b7280;margin:12px 0 0;">'
+        + '建议先处理这些关联记录（改指向或删除），再来删这一行。'
+        + '如果确定要强制删除，关联表里的对应字段会变成无效值。</p>',
+      foot: '<button class="a-btn" data-close>取消</button>'
+        + '<button class="a-btn a-btn-danger" id="dbForceDel">强制删除</button>',
+      onMount: function (r) {
+        r.querySelector('#dbForceDel').addEventListener('click', function () {
+          doDelete(info.table, id, true);
+        });
+      }
+    });
+  }
+
+  function doDelete(table, id, force) {
+    var url = '/admin/db/' + encodeURIComponent(table) + '/' + encodeURIComponent(id) + (force ? '?force=1' : '');
+    API.del(url)
+      .then(function () { closeModal(); toast('已删除'); route(); })
+      .catch(function (err) { toast(err.message); });
   }
 
   function editDbRow(info, row) {
@@ -2563,15 +2626,17 @@
       var input = LONG.indexOf(c.type) >= 0
         ? '<textarea data-col="' + esc(c.name) + '" rows="3"' + readonly + '>' + esc(val) + '</textarea>'
         : '<input data-col="' + esc(c.name) + '" value="' + esc(val) + '"' + readonly + '>';
+      var fkHint = c.fk ? ' · <span class="a-fk-hint">关联 ' + esc(c.fk.table) + '.' + esc(c.fk.column) + '</span>' : '';
       return '<div class="a-form-row"><label>' + esc(c.name)
-        + ' <span class="a-th-sub">' + esc(c.type) + (c.nullable === 'YES' ? ' · 可空' : '') + '</span></label>'
+        + ' <span class="a-th-sub">' + esc(c.type) + (c.nullable === 'YES' ? ' · 可空' : '') + '</span>' + fkHint + '</label>'
         + input + '</div>';
     }).join('');
 
     openModal({
       title: '编辑 · ' + info.table + ' #' + row[info.pk],
       width: 720,
-      body: '<p style="font-size:12.5px;color:#b45309;margin:0 0 12px;">主键不可修改；清空内容保存为 NULL。</p>' + fields,
+      body: '<p style="font-size:12.5px;color:#b45309;margin:0 0 12px;">'
+        + '只能改这一行的数据，不能改字段结构；主键不可修改；清空内容保存为 NULL。</p>' + fields,
       foot: '<button class="a-btn" data-close>取消</button><button class="a-btn a-btn-primary" id="dbSave">保存</button>',
       onMount: function (r) {
         r.querySelector('#dbSave').addEventListener('click', function () {
