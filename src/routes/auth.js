@@ -145,6 +145,24 @@ router.post('/register', wrap(async function (req, res) {
 
   req.session.userId = result.insertId;
   ok(res, { id: result.insertId, nickname, account }, 201);
+
+  // 邮箱注册：异步发一封欢迎邮件，失败不影响注册结果
+  if (isMail && mailer.ready()) {
+    (async function () {
+      try {
+        const tpl = await memTemplates.build('email', 'welcome', { nickname: nickname, site: '上海上雅塑料' });
+        if (tpl && tpl.enabled) {
+          await mailer.send({
+            to: account,
+            subject: tpl.subject || '【雅彩】欢迎注册',
+            html: tpl.body
+          });
+        }
+      } catch (e) {
+        console.error('[mail] 欢迎邮件发送失败:', e.message);
+      }
+    })();
+  }
 }));
 
 /* ---------------- 登录 ---------------- */
