@@ -256,3 +256,6 @@ html[lang="en"] .lang-switch { margin-right: 6px; }
   letter-spacing: 2px;
 }
 .article-cover.is-empty span { opacity: .85; }
+
+/* 注册账号单一输入框占满整行 */
+.auth-phone-row input { flex: 1 1 auto; min-width: 0; }

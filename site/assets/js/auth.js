@@ -242,10 +242,16 @@
 
   if (fReg && document.getElementById('codeHintReg')) {
     var regHint = document.getElementById('codeHintReg');
+    var countrySel = document.getElementById('countrySelect');
     fReg.account.addEventListener('input', function () {
       var v = (fReg.account.value || '').trim();
-      if (isEmail(v)) regHint.textContent = t('验证码会发送到该邮箱，请注意查收（可能在垃圾箱）', 'Code goes to this email, check spam too');
-      else regHint.textContent = t('手机号会收到短信，邮箱会收到邮件', 'Phone gets SMS, email gets a mail');
+      if (isEmail(v)) {
+        regHint.textContent = t('验证码会发送到该邮箱，请注意查收（可能在垃圾箱）', 'Code goes to this email, check spam too');
+        if (countrySel) countrySel.style.display = 'none';
+      } else {
+        regHint.textContent = t('手机号会收到短信，邮箱会收到邮件', 'Phone gets SMS, email gets a mail');
+        if (countrySel) countrySel.style.display = '';
+      }
     });
   }
 
