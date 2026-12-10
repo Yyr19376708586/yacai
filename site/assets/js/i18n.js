@@ -26,7 +26,9 @@
     var raw = node.nodeValue;
     if (!raw) return;
     var key = raw.trim();
-    if (!key || key.length < 2) return;
+    if (!key) return;
+    // 单字（如「与」）只有在字典里明确存在时才翻译
+    if (key.length < 2 && !Object.prototype.hasOwnProperty.call(DICT, key)) return;
 
     if (lang === 'en') {
       // 只翻译字典里的中文原文，已经是英文的节点不动

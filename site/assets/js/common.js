@@ -24,6 +24,13 @@
 
   var API_BASE = '/api';
 
+  /* 动态插入的文案也要过一遍翻译（i18n.js 先于本文件加载） */
+  function tr(zh) {
+    try {
+      return (window.YC_I18N && window.YC_I18N.tr) ? window.YC_I18N.tr(zh) : zh;
+    } catch (e) { return zh; }
+  }
+
   function api(method, url, body) {
     return fetch(API_BASE + url, {
       method: method,
@@ -654,7 +661,7 @@
   }
 
   function renderGuest() {
-    slot.innerHTML = '<a class="user-login-btn" href="login.html">登录 / 注册</a>';
+    slot.innerHTML = '<a class="user-login-btn" href="login.html">' + esc(tr('登录 / 注册')) + '</a>';
   }
 
   /* 简单文字行：手机 / 邮箱 */
@@ -913,4 +920,18 @@
       renderGuest();
     });
   });
+
+  /* 页面上的动态内容（商品、新闻、联系通道等）由脚本渲染，
+     i18n 首次执行时还不存在；监听 DOM 变化，渲染完再补一次翻译 */
+  (function () {
+    if (!window.MutationObserver || !window.YC_I18N || !document.body) return;
+    var timer = null;
+    var mo = new MutationObserver(function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        try { window.YC_I18N.apply(); } catch (e) { /* 忽略 */ }
+      }, 80);
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
+  })();
 })();

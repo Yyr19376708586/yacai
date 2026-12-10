@@ -122,12 +122,23 @@
     return { iso: c[0], name: c[1], dial: c[2] };
   });
 
+  /* 英文模式下用系统内置的国家名（Intl.DisplayNames） */
+  function countryLabel(iso, zhName) {
+    try {
+      if (window.YC_I18N && window.YC_I18N.lang === 'en' && window.Intl && Intl.DisplayNames) {
+        var n = new Intl.DisplayNames(['en'], { type: 'region' }).of(iso);
+        if (n) return n;
+      }
+    } catch (e) {}
+    return zhName;
+  }
+
   var sel = document.getElementById('countrySelect');
   if (sel) {
     COUNTRIES.forEach(function (c, i) {
       var o = document.createElement('option');
       o.value = c.dial;
-      o.textContent = c.name + ' +' + c.dial;
+      o.textContent = countryLabel(c.iso, c.name) + ' +' + c.dial;
       if (c.iso === 'CN') o.selected = true;
       sel.appendChild(o);
     });
