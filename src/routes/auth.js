@@ -10,6 +10,7 @@ const { ok, fail, wrap } = require('../utils/respond');
 const U = require('../utils/common');
 const password = require('../utils/password');
 const sms = require('../utils/sms');
+const msglog = require('../utils/msglog');
 const memTemplates = require('../utils/templates');
 const mailer = require('../utils/mailer');
 const rateLimit = require('../utils/rate-limit');
@@ -72,9 +73,19 @@ router.post('/send-code', wrap(async function (req, res) {
       const sent = await sms.sendCode(account, code, isCN ? { templateCode: tpl.providerTemplate } : {});
       payload.provider = sent.provider;
       if (sent.mock) payload.devCode = code;   // 只有 console 模式才有
+      msglog.log({
+        channel: 'sms', scene: 'verify_code', account: account,
+        content: '验证码短信 · ' + (tpl.name || 'verify_code') + ' · 编号 ' + (tpl.providerTemplate || '-'),
+        status: 'ok', provider: sent.provider, bizId: sent.bizId || null, ip: ip
+      });
     } catch (e) {
       console.error('[sms] 发送失败:', e.message);
       codes.delete(account);
+      msglog.log({
+        channel: 'sms', scene: 'verify_code', account: account,
+        content: '验证码短信发送失败', status: 'fail', provider: 'aliyun-pnvs',
+        error: e.message, ip: ip
+      });
       if (e.message.indexOf('余额不足') >= 0) {
         return fail(res, '短信通道余额不足，请改用邮箱注册或联系管理员', 503, 'SMS_NO_BALANCE');
       }
@@ -93,15 +104,23 @@ router.post('/send-code', wrap(async function (req, res) {
     if (mailer.ready()) {
       const tpl = await memTemplates.build('email', 'verify_code', { code: code, minutes: 5, site: '上海上雅塑料' });
       try {
-        await mailer.send({
-          to: account,
-          subject: tpl && tpl.subject ? tpl.subject : '【雅彩】您的验证码',
-          html: tpl && tpl.body ? tpl.body : ('<p>您的验证码是 <b>' + code + '</b>，5 分钟内有效。</p>')
-        });
+        const mailSubject = tpl && tpl.subject ? tpl.subject : '【雅彩】您的验证码';
+        const mailHtml = tpl && tpl.body ? tpl.body : ('<p>您的验证码是 <b>' + code + '</b>，5 分钟内有效。</p>');
+        await mailer.send({ to: account, subject: mailSubject, html: mailHtml });
         payload.provider = 'smtp';
+        msglog.log({
+          channel: 'email', scene: 'verify_code', account: account,
+          subject: mailSubject, content: String(mailHtml).replace(/<[^>]+>/g, ' ').slice(0, 300),
+          status: 'ok', provider: 'smtp', ip: ip
+        });
       } catch (e) {
         console.error('[mail] 发送失败:', e.message);
         codes.delete(account);
+        msglog.log({
+          channel: 'email', scene: 'verify_code', account: account,
+          subject: '验证码邮件发送失败', status: 'fail', provider: 'smtp',
+          error: e.message, ip: ip
+        });
         return fail(res, '邮件发送失败，请稍后再试', 503, 'MAIL_FAILED');
       }
     } else if (env.env === 'development' && env.allowDevCode) {
@@ -161,10 +180,12 @@ router.post('/register', wrap(async function (req, res) {
       try {
         const tpl = await memTemplates.build('email', 'welcome', { nickname: nickname, site: '上海上雅塑料' });
         if (tpl && tpl.enabled) {
-          await mailer.send({
-            to: account,
-            subject: tpl.subject || '【雅彩】欢迎注册',
-            html: tpl.body
+          const subj = tpl.subject || '【雅彩】欢迎注册';
+          await mailer.send({ to: account, subject: subj, html: tpl.body });
+          msglog.log({
+            channel: 'email', scene: 'welcome', account: account,
+            subject: subj, content: String(tpl.body || '').replace(/<[^>]+>/g, ' ').slice(0, 300),
+            status: 'ok', provider: 'smtp', userId: result.insertId
           });
         }
       } catch (e) {

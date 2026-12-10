@@ -11,6 +11,7 @@ router.use(require('./content'));
 router.use(require('./ops'));
 router.use('/templates', require('./templates'));
 router.use('/stats', require('./stats'));
+router.use('/logs', require('./logs'));
 router.use(require('./upload'));
 
 module.exports = router;

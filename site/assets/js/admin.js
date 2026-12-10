@@ -714,7 +714,7 @@
     { group: '交易', items: [{ key: 'orders', name: '订单管理', ico: '☰' }, { key: 'products', name: '商品管理', ico: '▤' }] },
     { group: '客户', items: [{ key: 'users', name: '用户管理', ico: '☺' }, { key: 'appointments', name: '在线预约', ico: '✉' }, { key: 'contacts', name: '联系通道', ico: '☎' }] },
     { group: '内容', items: [{ key: 'news', name: '新闻管理', ico: '✎' }, { key: 'cases', name: '案例管理', ico: '☆' }, { key: 'banners', name: '轮播管理', ico: '▦' }, { key: 'media', name: '媒体库', ico: '▧' }] },
-    { group: '系统', items: [{ key: 'admins', name: '管理员与权限', ico: '⚙' }, { key: 'templates', name: '消息模板', ico: '✉' }, { key: 'settings', name: '站点设置', ico: '⛭' }] }
+    { group: '系统', items: [{ key: 'admins', name: '管理员与权限', ico: '⚙' }, { key: 'templates', name: '消息模板', ico: '✉' }, { key: 'logs', name: '日志中心', ico: '▤' }, { key: 'settings', name: '站点设置', ico: '⛭' }] }
   ];
 
   function canSee(key) {
@@ -2451,6 +2451,168 @@
       API.put('/admin/settings', payload)
         .then(function () { toast('已保存，刷新前台即可看到效果'); })
         .catch(function (e) { toast(e.message); });
+    });
+  };
+
+
+  /* ================= 日志中心 ================= */
+  TITLES.logs = '日志中心';
+
+  var logTab = 'messages';
+  var logFilter = { channel: '', status: '', q: '', page: 1 };
+
+  VIEWS.logs = async function (root) {
+    var stats = await API.get('/admin/logs/stats');
+
+    var CH = { sms: '短信', email: '邮件' };
+    var CH_CLS = { sms: 'green', email: 'blue' };
+    var SCENE = {
+      verify_code: '验证码', welcome: '欢迎邮件', order: '订单通知',
+      appointment: '预约通知', test: '测试发送'
+    };
+
+    function sceneName(s) { return SCENE[s] || s || '—'; }
+
+    var tabs = '<div class="a-tabs">'
+      + '<button class="a-tab' + (logTab === 'messages' ? ' is-active' : '') + '" data-ltab="messages">发送记录</button>'
+      + '<button class="a-tab' + (logTab === 'server' ? ' is-active' : '') + '" data-ltab="server">服务器日志</button>'
+      + '</div>';
+
+    var statCards = '<div class="a-grid a-grid-4" style="margin-bottom:16px;">'
+      + '<div class="a-card a-stat a-card--tone-green"><span class="label">今日短信</span><span class="value">' + stats.today.sms + '</span>'
+      +   '<span class="delta">失败 ' + stats.today.smsFail + ' 条 · 约 ¥' + stats.today.smsCost + '</span></div>'
+      + '<div class="a-card a-stat a-card--tone-blue"><span class="label">今日邮件</span><span class="value">' + stats.today.email + '</span>'
+      +   '<span class="delta">失败 ' + stats.today.emailFail + ' 条 · 免费</span></div>'
+      + '<div class="a-card a-stat a-card--tone-amber"><span class="label">累计短信</span><span class="value">' + stats.allTime.sms + '</span>'
+      +   '<span class="delta">估算花费 ¥' + stats.allTime.smsCost + '</span></div>'
+      + '<div class="a-card a-stat a-card--tone-purple"><span class="label">累计邮件</span><span class="value">' + stats.allTime.email + '</span>'
+      +   '<span class="delta">自有 SMTP，不产生费用</span></div>'
+      + '</div>';
+
+    if (logTab === 'server') {
+      root.innerHTML = tabs + statCards
+        + '<div class="a-card"><div class="a-toolbar">'
+        +   '<h2 style="margin:0;">服务器日志 <span class="a-th-sub">console.log 尾部</span></h2>'
+        +   '<span class="spacer"></span>'
+        +   '<select id="logLines" class="a-select" style="width:110px;">'
+        +     '<option value="200">200 行</option><option value="500">500 行</option><option value="1000">1000 行</option>'
+        +   '</select>'
+        +   '<button class="a-btn a-btn-read" id="logRefresh">刷新</button>'
+        + '</div>'
+        + '<pre id="logBox" class="a-logbox">加载中…</pre></div>';
+
+      async function loadServer() {
+        var n = root.querySelector('#logLines').value;
+        var box = root.querySelector('#logBox');
+        box.textContent = '加载中…';
+        try {
+          var d = await API.get('/admin/logs/server?lines=' + n);
+          box.textContent = d.text || '（暂无日志）';
+          box.scrollTop = box.scrollHeight;
+        } catch (e) {
+          box.textContent = e.message;
+        }
+      }
+      root.querySelector('#logRefresh').addEventListener('click', loadServer);
+      root.querySelector('#logLines').addEventListener('change', loadServer);
+      loadServer();
+      return;
+    }
+
+    /* ---------- 发送记录 ---------- */
+    var qs = '/admin/logs/messages?page=' + logFilter.page + '&pageSize=30'
+      + (logFilter.channel ? '&channel=' + logFilter.channel : '')
+      + (logFilter.status ? '&status=' + logFilter.status : '')
+      + (logFilter.q ? '&q=' + encodeURIComponent(logFilter.q) : '');
+    var data = await API.get(qs);
+
+    var rows = data.list.map(function (m) {
+      return '<tr data-log="' + m.id + '" style="cursor:pointer;">'
+        + '<td style="white-space:nowrap;color:#6b7280;font-size:12px;">' + esc((m.created_at || '').slice(5, 16)) + '</td>'
+        + '<td><span class="a-badge ' + (CH_CLS[m.channel] || 'gray') + '">' + (CH[m.channel] || m.channel) + '</span></td>'
+        + '<td style="font-size:12.5px;">' + esc(sceneName(m.scene)) + '</td>'
+        + '<td style="font-size:12.5px;">' + esc(m.account) + '</td>'
+        + '<td class="a-log-content">' + esc((m.content || m.subject || '').slice(0, 60)) + '</td>'
+        + '<td>' + (m.status === 'ok'
+            ? '<span class="a-badge green">成功</span>'
+            : '<span class="a-badge red">失败</span>') + '</td>'
+        + '<td style="font-size:12px;color:#6b7280;">' + esc(m.provider || '—') + '</td>'
+        + '</tr>';
+    }).join('');
+
+    var totalPage = Math.max(1, Math.ceil(data.total / data.pageSize));
+
+    root.innerHTML = tabs + statCards
+      + '<div class="a-card"><div class="a-toolbar">'
+      +   '<select id="lgCh" class="a-select" style="width:110px;">'
+      +     '<option value="">全部类型</option>'
+      +     '<option value="sms"' + (logFilter.channel === 'sms' ? ' selected' : '') + '>短信</option>'
+      +     '<option value="email"' + (logFilter.channel === 'email' ? ' selected' : '') + '>邮件</option>'
+      +   '</select>'
+      +   '<select id="lgSt" class="a-select" style="width:110px;">'
+      +     '<option value="">全部状态</option>'
+      +     '<option value="ok"' + (logFilter.status === 'ok' ? ' selected' : '') + '>成功</option>'
+      +     '<option value="fail"' + (logFilter.status === 'fail' ? ' selected' : '') + '>失败</option>'
+      +   '</select>'
+      +   '<input id="lgQ" placeholder="搜索手机号 / 邮箱 / 内容" value="' + esc(logFilter.q) + '" style="width:220px;">'
+      +   '<button class="a-btn a-btn-primary" id="lgSearch">查询</button>'
+      +   '<span class="spacer"></span>'
+      +   '<span style="color:#6b7280;font-size:12.5px;">共 ' + data.total + ' 条 · 短信按 ¥' + stats.price.sms + '/条估算</span>'
+      +   '<button class="a-btn a-btn-danger" id="lgClean">清理 30 天前</button>'
+      + '</div>'
+      + '<div class="a-table-wrap"><table class="a-table"><thead><tr>'
+      + '<th style="width:120px;">时间</th><th style="width:70px;">类型</th><th style="width:90px;">场景</th>'
+      + '<th style="width:180px;">收件方</th><th>内容摘要</th><th style="width:70px;">状态</th><th style="width:110px;">服务商</th>'
+      + '</tr></thead><tbody>' + (rows || '<tr><td colspan="7"><div class="a-empty">还没有发送记录</div></td></tr>') + '</tbody></table></div>'
+      + '<div class="a-toolbar" style="margin-top:12px;">'
+      +   '<button class="a-btn a-btn-sm" id="lgPrev"' + (data.page <= 1 ? ' disabled' : '') + '>上一页</button>'
+      +   '<span style="color:#6b7280;font-size:12.5px;">第 ' + data.page + ' / ' + totalPage + ' 页</span>'
+      +   '<button class="a-btn a-btn-sm" id="lgNext"' + (data.page >= totalPage ? ' disabled' : '') + '>下一页</button>'
+      + '</div></div>';
+
+    root.querySelectorAll('[data-ltab]').forEach(function (b) {
+      b.addEventListener('click', function () { logTab = b.dataset.ltab; route(); });
+    });
+    root.querySelector('#lgSearch').addEventListener('click', function () {
+      logFilter.channel = root.querySelector('#lgCh').value;
+      logFilter.status = root.querySelector('#lgSt').value;
+      logFilter.q = root.querySelector('#lgQ').value.trim();
+      logFilter.page = 1;
+      route();
+    });
+    root.querySelector('#lgPrev').addEventListener('click', function () { logFilter.page -= 1; route(); });
+    root.querySelector('#lgNext').addEventListener('click', function () { logFilter.page += 1; route(); });
+    root.querySelector('#lgClean').addEventListener('click', function () {
+      confirmBox('删除 30 天前的发送记录？只删记录，不影响其他数据。', function () {
+        API.del('/admin/logs/messages?before=30')
+          .then(function (r) { toast('已删除 ' + r.deleted + ' 条'); route(); })
+          .catch(function (e) { toast(e.message); });
+      });
+    });
+
+    root.querySelectorAll('[data-log]').forEach(function (tr) {
+      tr.addEventListener('click', function () {
+        var m = data.list.filter(function (x) { return String(x.id) === tr.dataset.log; })[0];
+        if (!m) return;
+        openModal({
+          title: '发送详情 · #' + m.id,
+          width: 620,
+          body: '<div class="a-form-cols">'
+            + '<div class="a-form-row"><label>类型</label><input value="' + esc(CH[m.channel] || m.channel) + '" readonly></div>'
+            + '<div class="a-form-row"><label>状态</label><input value="' + (m.status === 'ok' ? '成功' : '失败') + '" readonly></div>'
+            + '<div class="a-form-row"><label>场景</label><input value="' + esc(sceneName(m.scene)) + '" readonly></div>'
+            + '<div class="a-form-row"><label>服务商</label><input value="' + esc(m.provider || '—') + '" readonly></div>'
+            + '</div>'
+            + '<div class="a-form-row"><label>收件方</label><input value="' + esc(m.account) + '" readonly></div>'
+            + '<div class="a-form-row"><label>时间</label><input value="' + esc(m.created_at) + '" readonly></div>'
+            + (m.subject ? '<div class="a-form-row"><label>标题</label><input value="' + esc(m.subject) + '" readonly></div>' : '')
+            + (m.biz_id ? '<div class="a-form-row"><label>服务商流水号</label><input value="' + esc(m.biz_id) + '" readonly></div>' : '')
+            + (m.ip ? '<div class="a-form-row"><label>来源 IP</label><input value="' + esc(m.ip) + '" readonly></div>' : '')
+            + (m.error ? '<div class="a-form-row"><label>失败原因</label><textarea rows="2" readonly>' + esc(m.error) + '</textarea></div>' : '')
+            + '<div class="a-form-row"><label>内容摘要</label><textarea rows="5" readonly>' + esc(m.content || '（无）') + '</textarea></div>',
+          foot: '<button class="a-btn" data-close>关闭</button>'
+        });
+      });
     });
   };
 

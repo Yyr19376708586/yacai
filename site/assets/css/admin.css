@@ -1483,3 +1483,27 @@ body.perm-edit #sReset { display: none !important; }
 .view-tone-purple .a-card:not([class*="a-card--tone-"]) { background: linear-gradient(135deg, rgba(139,92,246,.055) 0%, rgba(139,92,246,.012) 40%, #fff 75%); }
 .view-tone-purple .a-card:not([class*="a-card--tone-"])::before { background: linear-gradient(180deg, #c4b5fd, #7c3aed); }
 .view-tone-purple h2 { color: #6d28d9; }
+/* 日志中心 */
+.a-logbox {
+  margin: 0;
+  padding: 14px 16px;
+  max-height: 620px;
+  overflow: auto;
+  background: #0f172a;
+  color: #cbd5e1;
+  border-radius: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.a-log-content {
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #4b5563;
+  font-size: 12.5px;
+}
+.a-badge.red { background: #fee2e2; color: #b91c1c; }
