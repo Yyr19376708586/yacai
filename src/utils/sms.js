@@ -165,7 +165,7 @@ async function sendPNVS(phone, code, opts) {
     SignatureMethod: 'HMAC-SHA1',
     SignatureNonce: crypto.randomUUID(),
     SignatureVersion: '1.0',
-    TemplateParam: JSON.stringify({ code: String(code) }),
+    TemplateParam: JSON.stringify({ code: String(code), min: '5' }),
     CodeLength: 6,
     ValidTime: 300,
     Timestamp: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
