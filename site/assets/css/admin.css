@@ -1568,3 +1568,88 @@ body.perm-edit #sReset { display: none !important; }
 .a-db-rel li { margin: 2px 0; }
 .a-db-reflist { margin: 8px 0 0 18px; padding: 0; font-size: 13px; color: #92400e; }
 .a-db-reflist li { margin: 4px 0; }
+/* ================= 后台交互细节优化 ================= */
+
+/* 侧栏导航：悬浮右移 + 高亮 */
+.a-nav a {
+  transition: background .18s, color .18s, transform .18s;
+}
+@media (hover: hover) {
+  .a-nav a:hover { transform: translateX(3px); }
+}
+
+/* 表格行：整行高亮 + 左侧色条（不改变布局） */
+.a-table tbody tr {
+  transition: background .15s, box-shadow .15s;
+}
+.a-table tbody tr:hover {
+  background: linear-gradient(90deg, rgba(59, 130, 246, .055), rgba(59, 130, 246, 0) 70%);
+  box-shadow: inset 3px 0 0 rgba(59, 130, 246, .75);
+}
+
+/* 标签页悬浮 */
+.a-tab {
+  transition: color .18s, background .18s, border-color .18s;
+}
+.a-tab:hover { color: #15803d; background: rgba(34, 197, 94, .07); }
+
+/* 统计卡：轻微抬起 */
+@media (hover: hover) {
+  .a-stat {
+    transition: transform .22s cubic-bezier(.2, .8, .2, 1), box-shadow .22s;
+  }
+  .a-stat:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 30px rgba(16, 24, 40, .10);
+  }
+}
+
+/* 输入框聚焦：绿色光圈 */
+.a-input, .a-form-row input, .a-form-row textarea, .a-form-row select, .a-select, input[type="text"], input[type="password"], textarea, select {
+  transition: box-shadow .18s, border-color .18s;
+}
+.a-input:focus, .a-form-row input:focus, .a-form-row textarea:focus,
+.a-form-row select:focus, .a-select:focus,
+input[type="text"]:focus, input[type="password"]:focus, textarea:focus, select:focus {
+  outline: none;
+  border-color: rgba(34, 197, 94, .65);
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, .16);
+}
+
+/* 文件夹项 */
+.a-folder {
+  transition: background .16s, color .16s, transform .16s;
+}
+@media (hover: hover) {
+  .a-folder:hover { transform: translateX(2px); }
+}
+
+/* 分页按钮 */
+.a-pager button, .a-pager a {
+  transition: background .16s, color .16s, transform .16s, box-shadow .16s;
+}
+.a-pager button:hover:not(:disabled), .a-pager a:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(16, 24, 40, .10);
+}
+
+/* 卡片：极轻的边框变化，不加位移避免抖动 */
+.a-card {
+  transition: border-color .2s, box-shadow .2s;
+}
+.a-card:hover {
+  border-color: rgba(15, 23, 42, .12);
+  box-shadow: 0 4px 14px rgba(16, 24, 40, .06);
+}
+
+/* 徽标 */
+.a-badge { transition: filter .18s; }
+.a-badge:hover { filter: brightness(.96); }
+
+@media (prefers-reduced-motion: reduce) {
+  .a-nav a, .a-stat, .a-folder, .a-tab, .a-card,
+  .a-table tbody tr, .a-pager button, .a-pager a {
+    transition: none !important;
+    transform: none !important;
+  }
+}

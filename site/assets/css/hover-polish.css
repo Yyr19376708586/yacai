@@ -1,0 +1,93 @@
+
+/* ================= 交互细节优化（前端） ================= */
+
+/* 产品卡：悬浮上浮 + 图片轻微放大 + 阴影 */
+@media (hover: hover) and (pointer: fine) {
+  .card {
+    transition: transform .3s cubic-bezier(.2,.8,.2,1),
+                box-shadow .3s cubic-bezier(.2,.8,.2,1),
+                border-color .3s;
+    will-change: transform;
+  }
+  .card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 20px 44px rgba(20, 60, 32, .13);
+    border-color: rgba(47, 127, 57, .28);
+  }
+  .card-cover { overflow: hidden; }
+  .card-cover img { transition: transform .55s cubic-bezier(.2,.8,.2,1); }
+  .card:hover .card-cover img { transform: scale(1.06); }
+  .card-body h3 { transition: color .22s; }
+  .card:hover .card-body h3 { color: var(--green-dark, #2f7f39); }
+
+  /* 案例卡 */
+  .case { transition: transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s; }
+  .case:hover { transform: translateY(-6px); box-shadow: 0 22px 46px rgba(20, 60, 32, .15); }
+  .case-cover { overflow: hidden; }
+  .case-cover img { transition: transform .55s cubic-bezier(.2,.8,.2,1); }
+  .case:hover .case-cover img { transform: scale(1.06); }
+
+  /* 新闻列表行：只改背景和左侧色条，不动布局 */
+  .news-list li {
+    transition: background .2s, box-shadow .2s;
+  }
+  .news-list li:hover {
+    background: linear-gradient(90deg, rgba(76, 187, 91, .07), rgba(76, 187, 91, 0) 65%);
+    box-shadow: inset 3px 0 0 #4cbb5b;
+  }
+
+  /* 筛选标签 */
+  .filters button, .filters a {
+    transition: transform .18s, box-shadow .18s, background .18s, color .18s;
+  }
+  .filters button:hover, .filters a:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(20, 60, 32, .12);
+  }
+}
+
+/* 按钮按下反馈 */
+.btn { transition: transform .16s, box-shadow .2s, background .2s, color .2s, border-color .2s; }
+.btn:active { transform: translateY(1px) scale(.995); }
+
+/* 输入框聚焦：柔和光圈，不改变尺寸 */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(76, 187, 91, .22);
+  border-color: #4cbb5b;
+}
+
+/* 链接下划线滑出（只对正文里的普通链接） */
+.section-lead a, .page-head a, .crumb a {
+  text-decoration: none;
+  border-bottom: 1px solid rgba(47, 127, 57, .35);
+  transition: border-color .18s, color .18s;
+}
+.section-lead a:hover, .page-head a:hover, .crumb a:hover {
+  color: var(--green-dark, #2f7f39);
+  border-bottom-color: var(--green-dark, #2f7f39);
+}
+
+/* 顶部导航轻微放大（用 transform，不影响布局） */
+.nav a {
+  transition: color .18s, border-color .18s, transform .18s;
+  display: inline-block;
+}
+.nav a:hover {
+  transform: translateY(-1px);
+  color: #2f7f39;
+}
+
+/* 图片圆角统一，避免直角生硬 */
+.card-cover img, .case-cover img { display: block; }
+
+/* 减少动态偏好：尊重系统设置 */
+@media (prefers-reduced-motion: reduce) {
+  .card, .case, .news-list li, .btn, .filters button, .filters a,
+  .card-cover img, .case-cover img, .nav a {
+    transition: none !important;
+    transform: none !important;
+  }
+}
