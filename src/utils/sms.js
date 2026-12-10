@@ -43,6 +43,10 @@ const TEMPLATE_CODE = process.env.ALIYUN_SMS_TEMPLATE_CODE || '';
 const SIGN_NAME_INTL = process.env.ALIYUN_SMS_SIGN_NAME_INTL || '';
 const TEMPLATE_CODE_INTL = process.env.ALIYUN_SMS_TEMPLATE_CODE_INTL || '';
 
+/* 号码认证服务（短信认证）：平台自带签名模板，不需要备案 */
+const PNVS_SIGN = process.env.ALIYUN_PNVS_SIGN_NAME || '';
+const PNVS_TPL = process.env.ALIYUN_PNVS_TEMPLATE_CODE || '';
+
 /** 阿里云要求的百分号编码（RFC 3986） */
 function percentEncode(str) {
   return encodeURIComponent(String(str))
@@ -139,6 +143,63 @@ async function sendAliyun(phone, code, opts) {
   return { provider: 'aliyun', bizId: data.BizId || null, intl: !!conf.intl };
 }
 
+/**
+ * 号码认证服务（短信认证）发送：平台自带签名和模板，不需要备案
+ * 文档：SendSmsVerifyCode
+ */
+async function sendPNVS(phone, code, opts) {
+  const conf = opts || {};
+  const signName = conf.signName || PNVS_SIGN;
+  const templateCode = conf.templateCode || PNVS_TPL;
+  if (!signName) throw new Error('号码认证签名未配置（ALIYUN_PNVS_SIGN_NAME）');
+
+  const cc = conf.countryCode || '86';
+  const params = {
+    AccessKeyId: AK_ID,
+    Action: 'SendSmsVerifyCode',
+    CountryCode: cc,
+    Format: 'JSON',
+    PhoneNumber: String(phone),
+    RegionId: 'cn-hangzhou',
+    SignName: signName,
+    SignatureMethod: 'HMAC-SHA1',
+    SignatureNonce: crypto.randomUUID(),
+    SignatureVersion: '1.0',
+    TemplateParam: JSON.stringify({ code: String(code) }),
+    CodeLength: 6,
+    ValidTime: 300,
+    Timestamp: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+    Version: '2017-05-25'
+  };
+  if (templateCode) params.TemplateCode = templateCode;
+
+  const canonical = Object.keys(params)
+    .sort()
+    .map(function (k) { return percentEncode(k) + '=' + percentEncode(params[k]); })
+    .join('&');
+  const stringToSign = 'POST&' + percentEncode('/') + '&' + percentEncode(canonical);
+  const signature = crypto.createHmac('sha1', AK_SECRET + '&').update(stringToSign).digest('base64');
+  const body = canonical + '&Signature=' + percentEncode(signature);
+
+  const res = await fetch('https://dypnsapi.aliyuncs.com/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+    body: body
+  });
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch (e) { data = { raw: text }; }
+  if (!res.ok || data.Code !== 'OK') {
+    throw new Error('短信认证：' + (data.Message || data.Code || ('HTTP ' + res.status)));
+  }
+  return { provider: 'aliyun-pnvs', bizId: data.RequestId || null, intl: false };
+}
+
+/** 短信认证是否已配置 */
+function readyPNVS() {
+  return PROVIDER === 'aliyun_pnvs' && !!(AK_ID && AK_SECRET && PNVS_SIGN);
+}
+
 /** 国内短信是否已配置 */
 function readyCN() {
   return PROVIDER === 'aliyun' && !!(AK_ID && AK_SECRET && SIGN_NAME && TEMPLATE_CODE);
@@ -150,7 +211,7 @@ function readyINTL() {
 }
 
 function ready() {
-  return readyCN() || readyINTL();
+  return readyCN() || readyINTL() || (typeof readyPNVS === 'function' && readyPNVS());
 }
 
 /**
@@ -171,6 +232,12 @@ async function sendCode(phone, code, options) {
     throw new Error('国际短信未开通（缺少 ALIYUN_SMS_SIGN_NAME_INTL / ALIYUN_SMS_TEMPLATE_CODE_INTL）');
   }
 
+  if (PROVIDER === 'aliyun_pnvs') {
+    if (!c.isCN) throw new Error('短信认证服务仅支持中国大陆号码，国际号码请用短信服务');
+    if (!readyPNVS()) throw new Error('短信认证未配置完整（检查 ALIYUN_PNVS_* 环境变量）');
+    return sendPNVS(c.number, code, {});
+  }
+
   if (PROVIDER === 'aliyun') {
     if (c.isCN && !readyCN()) throw new Error('短信服务未配置完整（检查 ALIYUN_* 环境变量）');
     return sendAliyun(c.number, code, {
@@ -189,4 +256,4 @@ async function sendCode(phone, code, options) {
   throw new Error('不支持的短信服务商：' + PROVIDER);
 }
 
-module.exports = { sendCode, ready, readyCN, readyINTL, classify, provider: PROVIDER };
+module.exports = { sendCode, ready, readyCN, readyINTL, readyPNVS, classify, provider: PROVIDER };
