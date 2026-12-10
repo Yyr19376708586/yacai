@@ -235,7 +235,13 @@
   }
 
   var isEmail = function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); };
-  var isPhone = function (v) { return /^\d{6,15}$/.test(v); };
+  var isPhone = function (v) { return /^\+?\d{6,15}$/.test(v); };
+  // 保留国际区号：+1 (415) 555-1234 → +14155551234；13800001111 → 13800001111
+  var normalizePhone = function (v) {
+    var s = String(v || '').trim().replace(/[\s\-()]/g, '');
+    if (s.charAt(0) === '+') return '+' + s.slice(1).replace(/\D/g, '');
+    return s.replace(/\D/g, '');
+  };
 
   var fReg = document.getElementById('formRegister');
   var fForgot = document.getElementById('formForgot');
@@ -263,9 +269,9 @@
         var acc = (fReg.account.value || '').trim();
         if (!acc) return { error: t('请先填写手机号或邮箱', 'Enter your phone or email first') };
         if (isEmail(acc)) return { value: acc, channel: 'email' };
-        var phone = acc.replace(/\D/g, '');
+        var phone = normalizePhone(acc);
         if (!isPhone(phone)) return { error: t('格式不正确，请填写手机号或邮箱', 'Invalid phone or email') };
-        return { value: phone, channel: 'sms' };
+        return { value: phone, channel: 'sms', intl: phone.charAt(0) === '+' && !/^\+86/.test(phone) };
       }
     });
   }
@@ -315,7 +321,7 @@
       e.preventDefault();
       var accRaw = (fReg.account.value || '').trim();
       var isMail = isEmail(accRaw);
-      var phone = isMail ? accRaw : accRaw.replace(/\D/g, '');
+      var phone = isMail ? accRaw : normalizePhone(accRaw);
       var code = (fReg.code.value || '').trim();
       var p1 = fReg.password.value || '';
       var p2 = fReg.password2.value || '';

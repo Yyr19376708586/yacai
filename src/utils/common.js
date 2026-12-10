@@ -33,7 +33,8 @@ function isEmail(v) {
 }
 
 function isPhone(v) {
-  return /^\d{6,15}$/.test(String(v || ''));
+  // 允许国际格式：+14155551234 / 14155551234 / 13800001111
+  return /^\+?\d{6,15}$/.test(String(v || ''));
 }
 
 /** 今天的日期字符串 YYYY-MM-DD（本地时区） */

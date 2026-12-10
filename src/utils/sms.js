@@ -87,12 +87,16 @@ async function sendAliyun(phone, code, opts) {
   const signName = conf.signName || (conf.intl ? SIGN_NAME_INTL : SIGN_NAME);
   const templateCode = conf.templateCode || (conf.intl ? TEMPLATE_CODE_INTL : TEMPLATE_CODE);
 
+  // 国际/港澳台短信必须走新加坡地域（ap-southeast-1），国内走默认地域
+  const region = conf.intl ? 'ap-southeast-1' : REGION;
+  const endpoint = conf.intl ? 'https://dysmsapi.ap-southeast-1.aliyuncs.com/' : 'https://dysmsapi.aliyuncs.com/';
+
   const params = {
     AccessKeyId: AK_ID,
     Action: 'SendSms',
     Format: 'JSON',
     PhoneNumbers: String(phone),
-    RegionId: REGION,
+    RegionId: region,
     SignName: signName,
     SignatureMethod: 'HMAC-SHA1',
     SignatureNonce: crypto.randomUUID(),
@@ -116,7 +120,7 @@ async function sendAliyun(phone, code, opts) {
 
   const body = canonical + '&Signature=' + percentEncode(signature);
 
-  const res = await fetch('https://dysmsapi.aliyuncs.com/', {
+  const res = await fetch(endpoint, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/x-www-form-urlencoded',

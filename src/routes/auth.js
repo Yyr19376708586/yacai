@@ -42,7 +42,7 @@ router.post('/send-code', wrap(async function (req, res) {
 
   const isMail = U.isEmail(account);
   // 手机号统一成纯数字再校验/发码（+86、+1、00 前缀都在这里归一）
-  if (!isMail) account = sms.classify(account).number;
+  if (!isMail) { const c = sms.classify(account); account = c.isCN ? c.number : ('+' + c.number); }
   if (!U.isPhone(account) && !isMail) return fail(res, '手机号或邮箱格式不正确');
 
   const isPhone = !isMail;
@@ -116,7 +116,7 @@ router.post('/register', wrap(async function (req, res) {
 
   if (!account) return fail(res, '请填写手机号或邮箱');
   // 手机号统一成纯数字（+86/86 前缀去掉，国际号保留国家码）
-  if (!U.isEmail(account)) account = sms.classify(account).number;
+  if (!U.isEmail(account)) { const c = sms.classify(account); account = c.isCN ? c.number : ('+' + c.number); }
   if (!U.isPhone(account) && !U.isEmail(account)) return fail(res, '手机号或邮箱格式不正确');
   if (pwd.length < 6) return fail(res, '密码至少 6 位');
 
@@ -173,7 +173,8 @@ router.post('/login', wrap(async function (req, res) {
 
   // 手机号登录时同样归一化（+86 138... 与 138... 视为同一个账号）
   if (!U.isEmail(account)) {
-    const norm = sms.classify(account).number;
+    const c0 = sms.classify(account);
+    const norm = c0.isCN ? c0.number : ('+' + c0.number);
     if (norm && norm !== account) {
       const byNorm = await db.queryOne('SELECT id FROM users WHERE phone = ? OR username = ? LIMIT 1', [norm, norm]);
       if (byNorm) account = norm;
