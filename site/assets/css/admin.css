@@ -1507,3 +1507,17 @@ body.perm-edit #sReset { display: none !important; }
   font-size: 12.5px;
 }
 .a-badge.red { background: #fee2e2; color: #b91c1c; }
+/* 数据库浏览器 */
+.a-db-table { font-size: 12px; }
+.a-db-table td { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a-db-table .a-db-null { color: #b0b6c3; font-style: italic; }
+.a-db-table .a-db-ops { white-space: nowrap; }
+.a-db-warn {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, rgba(245,158,11,.10), rgba(245,158,11,.02));
+  border-left: 3px solid #f59e0b;
+  color: #92400e;
+  font-size: 12.5px;
+}

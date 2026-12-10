@@ -2461,8 +2461,149 @@
   var logTab = 'messages';
   var logFilter = { channel: '', status: '', q: '', page: 1 };
 
+  /* ---------- 数据库浏览器（仅最高管理员） ---------- */
+  var dbTable = '';
+  var dbPage = 1;
+  var dbQuery = '';
+
+  async function viewDatabase(root, stats) {
+    var me = state.me || {};
+    var myLevel = Number(me.level_id != null ? me.level_id : me.level);
+    if (myLevel !== 1) {
+      root.innerHTML = '<div class="a-card"><div class="a-empty">只有最高管理员可以访问数据库</div></div>';
+      return;
+    }
+
+    var tables = await API.get('/admin/db/tables');
+    if (!dbTable) dbTable = tables[0] ? tables[0].name : '';
+
+    var info = dbTable ? await API.get('/admin/db/' + encodeURIComponent(dbTable)
+      + '?page=' + dbPage + '&pageSize=20' + (dbQuery ? '&q=' + encodeURIComponent(dbQuery) : '')) : null;
+
+    var tableOptions = tables.map(function (t) {
+      return '<option value="' + esc(t.name) + '"' + (t.name === dbTable ? ' selected' : '') + '>'
+        + esc(t.name) + '  (' + t.rows + ')</option>';
+    }).join('');
+
+    var head = '', body = '';
+    if (info && info.columns) {
+      head = info.columns.map(function (c) { return '<th>' + esc(c.name) + '</th>'; }).join('');
+      body = (info.list || []).map(function (row) {
+        var tds = info.columns.map(function (c) {
+          var v = row[c.name];
+          var txt = (v === null || v === undefined) ? 'NULL' : String(v);
+          var short = txt.length > 40 ? txt.slice(0, 40) + '…' : txt;
+          var cls = (v === null || v === undefined) ? 'a-db-null' : '';
+          return '<td class="' + cls + '" title="' + esc(txt.slice(0, 200)) + '">' + esc(short) + '</td>';
+        }).join('');
+        return '<tr data-row="' + esc(String(row[info.pk])) + '">' + tds
+          + '<td class="a-db-ops">'
+          + '<button class="a-btn a-btn-sm a-btn-read" data-edit="' + esc(String(row[info.pk])) + '">编辑</button>'
+          + (info.writable ? '<button class="a-btn a-btn-sm a-btn-danger" data-del="' + esc(String(row[info.pk])) + '">删除</button>' : '')
+          + '</td></tr>';
+      }).join('');
+    }
+
+    var totalPage = info ? Math.max(1, Math.ceil(info.total / info.pageSize)) : 1;
+
+    root.innerHTML =
+      '<div class="a-card"><div class="a-toolbar">'
+      + '<select id="dbSel" class="a-select" style="width:260px;">' + tableOptions + '</select>'
+      + '<input id="dbQ" placeholder="搜索表内文本…" value="' + esc(dbQuery) + '" style="width:200px;">'
+      + '<button class="a-btn a-btn-primary" id="dbSearch">查询</button>'
+      + '<span class="spacer"></span>'
+      + (info ? '<span style="color:#6b7280;font-size:12.5px;">' + esc(info.table) + ' · 共 ' + info.total + ' 行'
+          + (info.writable ? '' : ' · 只读') + '</span>' : '')
+      + '</div>'
+      + '<div class="a-db-warn">⚠️ 这里直接改数据库，改错会影响网站。修改前请确认字段含义；删除不可恢复。</div>'
+      + '<div class="a-table-wrap"><table class="a-table a-db-table"><thead><tr>' + head
+      + '<th style="width:130px;">操作</th></tr></thead><tbody>'
+      + (body || '<tr><td colspan="' + ((info ? info.columns.length : 1) + 1) + '"><div class="a-empty">没有数据</div></td></tr>')
+      + '</tbody></table></div>'
+      + '<div class="a-toolbar" style="margin-top:12px;">'
+      + '<button class="a-btn a-btn-sm" id="dbPrev"' + (dbPage <= 1 ? ' disabled' : '') + '>上一页</button>'
+      + '<span style="color:#6b7280;font-size:12.5px;">第 ' + dbPage + ' / ' + totalPage + ' 页</span>'
+      + '<button class="a-btn a-btn-sm" id="dbNext"' + (dbPage >= totalPage ? ' disabled' : '') + '>下一页</button>'
+      + '</div></div>';
+
+    root.querySelector('#dbSel').addEventListener('change', function (e) {
+      dbTable = e.target.value; dbPage = 1; dbQuery = ''; route();
+    });
+    root.querySelector('#dbSearch').addEventListener('click', function () {
+      dbQuery = root.querySelector('#dbQ').value.trim(); dbPage = 1; route();
+    });
+    root.querySelector('#dbPrev').addEventListener('click', function () { dbPage -= 1; route(); });
+    root.querySelector('#dbNext').addEventListener('click', function () { dbPage += 1; route(); });
+
+    root.querySelectorAll('[data-edit]').forEach(function (b) {
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var row = (info.list || []).filter(function (x) { return String(x[info.pk]) === b.dataset.edit; })[0];
+        editDbRow(info, row);
+      });
+    });
+    root.querySelectorAll('[data-del]').forEach(function (b) {
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        confirmBox('确定删除 ' + info.table + ' 里主键为 ' + b.dataset.del + ' 的这一行？删除后不可恢复。', function () {
+          API.del('/admin/db/' + encodeURIComponent(info.table) + '/' + encodeURIComponent(b.dataset.del))
+            .then(function () { toast('已删除'); route(); })
+            .catch(function (err) { toast(err.message); });
+        });
+      });
+    });
+  }
+
+  function editDbRow(info, row) {
+    var LONG = ['text', 'mediumtext', 'longtext'];
+    var fields = info.columns.map(function (c) {
+      var v = row[c.name];
+      var val = (v === null || v === undefined) ? '' : String(v);
+      var readonly = c.colKey === 'PRI' ? ' readonly' : '';
+      var input = LONG.indexOf(c.type) >= 0
+        ? '<textarea data-col="' + esc(c.name) + '" rows="3"' + readonly + '>' + esc(val) + '</textarea>'
+        : '<input data-col="' + esc(c.name) + '" value="' + esc(val) + '"' + readonly + '>';
+      return '<div class="a-form-row"><label>' + esc(c.name)
+        + ' <span class="a-th-sub">' + esc(c.type) + (c.nullable === 'YES' ? ' · 可空' : '') + '</span></label>'
+        + input + '</div>';
+    }).join('');
+
+    openModal({
+      title: '编辑 · ' + info.table + ' #' + row[info.pk],
+      width: 720,
+      body: '<p style="font-size:12.5px;color:#b45309;margin:0 0 12px;">主键不可修改；清空内容保存为 NULL。</p>' + fields,
+      foot: '<button class="a-btn" data-close>取消</button><button class="a-btn a-btn-primary" id="dbSave">保存</button>',
+      onMount: function (r) {
+        r.querySelector('#dbSave').addEventListener('click', function () {
+          var values = {};
+          r.querySelectorAll('[data-col]').forEach(function (el) {
+            if (el.hasAttribute('readonly')) return;
+            values[el.dataset.col] = el.value;
+          });
+          API.put('/admin/db/' + encodeURIComponent(info.table) + '/' + encodeURIComponent(row[info.pk]), { values: values })
+            .then(function () { closeModal(); toast('已保存'); route(); })
+            .catch(function (err) { toast(err.message); });
+        });
+      }
+    });
+  }
+
   VIEWS.logs = async function (root) {
     var stats = await API.get('/admin/logs/stats');
+
+    /* 数据库标签页单独处理 */
+    if (logTab === 'database') {
+      root.innerHTML = '<div class="a-tabs">'
+        + '<button class="a-tab" data-ltab="messages">发送记录</button>'
+        + '<button class="a-tab" data-ltab="server">服务器日志</button>'
+        + '<button class="a-tab is-active" data-ltab="database">数据库</button>'
+        + '</div><div id="dbHost"></div>';
+      root.querySelectorAll('[data-ltab]').forEach(function (b) {
+        b.addEventListener('click', function () { logTab = b.dataset.ltab; route(); });
+      });
+      await viewDatabase(root.querySelector('#dbHost'), stats);
+      return;
+    }
 
     var CH = { sms: '短信', email: '邮件' };
     var CH_CLS = { sms: 'green', email: 'blue' };
@@ -2476,6 +2617,7 @@
     var tabs = '<div class="a-tabs">'
       + '<button class="a-tab' + (logTab === 'messages' ? ' is-active' : '') + '" data-ltab="messages">发送记录</button>'
       + '<button class="a-tab' + (logTab === 'server' ? ' is-active' : '') + '" data-ltab="server">服务器日志</button>'
+      + '<button class="a-tab' + (logTab === 'database' ? ' is-active' : '') + '" data-ltab="database">数据库</button>'
       + '</div>';
 
     var statCards = '<div class="a-grid a-grid-4" style="margin-bottom:16px;">'
