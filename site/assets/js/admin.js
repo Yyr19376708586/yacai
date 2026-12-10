@@ -753,6 +753,15 @@
   var VIEWS = {};
   var TITLES = {};
 
+  /* 按导航分组给卡片着色：总览蓝 / 交易绿 / 客户琥珀 / 内容紫 / 系统红 */
+  var GROUP_TONE = {
+    dashboard: 'blue',
+    orders: 'green', products: 'green',
+    users: 'amber', appointments: 'amber', contacts: 'amber',
+    news: 'purple', cases: 'purple', banners: 'purple', media: 'purple',
+    admins: 'red', templates: 'red', settings: 'red'
+  };
+
   function route() {
     var key = (location.hash || '#dashboard').slice(1);
     if (!VIEWS[key] || !canSee(key)) { location.hash = '#dashboard'; return; }
@@ -762,6 +771,8 @@
     document.getElementById('aTitle').textContent = TITLES[key] || key;
     document.getElementById('aCrumb').textContent = ' / ' + (TITLES[key] || key);
     var root = document.getElementById('view');
+    ['blue', 'green', 'amber', 'red', 'purple'].forEach(function (c) { root.classList.remove('view-tone-' + c); });
+    root.classList.add('view-tone-' + (GROUP_TONE[key] || 'blue'));
     root.innerHTML = loading();
     Promise.resolve(VIEWS[key](root)).catch(function (e) {
       root.innerHTML = '<div class="a-card"><div class="a-empty">' + esc(e.message || '加载失败') + '</div></div>';
@@ -779,10 +790,10 @@
 
     root.innerHTML =
       '<div class="a-grid a-grid-4">'
-      + '<div class="a-card a-stat"><span class="label">今日订单</span><span class="value">' + cards.todayOrders + '</span><span class="delta">共 ' + cards.totalOrders + ' 单</span></div>'
-      + '<div class="a-card a-stat"><span class="label">成交金额</span><span class="value">' + money(cards.totalAmount) + '</span><span class="delta">不含已取消</span></div>'
-      + '<div class="a-card a-stat"><span class="label">待处理预约</span><span class="value">' + cards.pendingAppointments + '</span><span class="delta down">尽快联系</span></div>'
-      + '<div class="a-card a-stat"><span class="label">注册用户</span><span class="value">' + cards.users + '</span><span class="delta">限单 ' + cards.bannedUsers + ' 人</span></div>'
+      + '<div class="a-card a-stat a-card--tone-blue"><span class="label">今日订单</span><span class="value">' + cards.todayOrders + '</span><span class="delta">共 ' + cards.totalOrders + ' 单</span></div>'
+      + '<div class="a-card a-stat a-card--tone-green"><span class="label">成交金额</span><span class="value">' + money(cards.totalAmount) + '</span><span class="delta">不含已取消</span></div>'
+      + '<div class="a-card a-stat a-card--tone-amber"><span class="label">待处理预约</span><span class="value">' + cards.pendingAppointments + '</span><span class="delta down">尽快联系</span></div>'
+      + '<div class="a-card a-stat a-card--tone-purple"><span class="label">注册用户</span><span class="value">' + cards.users + '</span><span class="delta">限单 ' + cards.bannedUsers + ' 人</span></div>'
       + '</div>'
       + '<div class="a-grid a-grid-2" style="margin-top:18px;">'
       + '<div class="a-card"><div class="a-card-head"><h2>流量趋势</h2>' + segHtml(dashRange, 'dash') + '</div><canvas class="a-chart" id="cLine"></canvas>'
