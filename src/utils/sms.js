@@ -190,6 +190,12 @@ async function sendPNVS(phone, code, opts) {
   let data;
   try { data = JSON.parse(text); } catch (e) { data = { raw: text }; }
   if (!res.ok || data.Code !== 'OK') {
+    if (data.Code === 'isv.OUT_OF_SERVICE' || /insufficient balance/i.test(data.Message || '')) {
+      throw new Error('短信账户余额不足');
+    }
+    if (data.Code === 'biz.FREQUENCY') {
+      throw new Error('发送太频繁，请稍后再试');
+    }
     throw new Error('短信认证：' + (data.Message || data.Code || ('HTTP ' + res.status)));
   }
   return { provider: 'aliyun-pnvs', bizId: data.RequestId || null, intl: false };

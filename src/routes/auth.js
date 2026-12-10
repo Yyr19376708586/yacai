@@ -75,6 +75,12 @@ router.post('/send-code', wrap(async function (req, res) {
     } catch (e) {
       console.error('[sms] 发送失败:', e.message);
       codes.delete(account);
+      if (e.message.indexOf('余额不足') >= 0) {
+        return fail(res, '短信通道余额不足，请改用邮箱注册或联系管理员', 503, 'SMS_NO_BALANCE');
+      }
+      if (e.message.indexOf('太频繁') >= 0) {
+        return fail(res, e.message, 429, 'TOO_MANY');
+      }
       if (e.message.indexOf('国际短信未开通') >= 0 || e.message.indexOf('仅支持中国大陆') >= 0) {
         return fail(res, '该国家/地区的短信暂未开通，请改用邮箱注册', 503, 'SMS_INTL_OFF');
       }
