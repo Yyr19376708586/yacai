@@ -75,6 +75,9 @@ router.post('/send-code', wrap(async function (req, res) {
     } catch (e) {
       console.error('[sms] 发送失败:', e.message);
       codes.delete(account);
+      if (e.message.indexOf('国际短信未开通') >= 0 || e.message.indexOf('仅支持中国大陆') >= 0) {
+        return fail(res, '该国家/地区的短信暂未开通，请改用邮箱注册', 503, 'SMS_INTL_OFF');
+      }
       return fail(res, e.message.indexOf('未配置') >= 0
         ? '短信服务暂未开通，请稍后再试'
         : '验证码发送失败，请稍后再试', 503, 'SMS_FAILED');

@@ -117,25 +117,33 @@
   if (document.querySelector('canvas[data-captcha]')) newCaptcha();
   function checkCaptcha(input) { return String(input || '').trim().toUpperCase() === captchaValue; }
 
-  /* ================= 区号 ================= */
-  var COUNTRIES = [
-    ['+86', '🇨🇳 中国'], ['+852', '🇭🇰 中国香港'], ['+853', '🇲🇴 中国澳门'], ['+886', '🇹🇼 中国台湾'],
-    ['+1', '🇺🇸 美国/加拿大'], ['+44', '🇬🇧 英国'], ['+81', '🇯🇵 日本'], ['+82', '🇰🇷 韩国'],
-    ['+65', '🇸🇬 新加坡'], ['+60', '🇲🇾 马来西亚'], ['+66', '🇹🇭 泰国'], ['+84', '🇻🇳 越南'],
-    ['+62', '🇮🇩 印度尼西亚'], ['+63', '🇵🇭 菲律宾'], ['+91', '🇮🇳 印度'], ['+971', '🇦🇪 阿联酋'],
-    ['+966', '🇸🇦 沙特'], ['+90', '🇹🇷 土耳其'], ['+7', '🇷🇺 俄罗斯'], ['+49', '🇩🇪 德国'],
-    ['+33', '🇫🇷 法国'], ['+39', '🇮🇹 意大利'], ['+34', '🇪🇸 西班牙'], ['+31', '🇳🇱 荷兰'],
-    ['+61', '🇦🇺 澳大利亚'], ['+55', '🇧🇷 巴西'], ['+52', '🇲🇽 墨西哥'], ['+27', '🇿🇦 南非']
-  ];
+  /* ================= 区号（来自 countries.js，约 160 个国家/地区）================= */
+  var COUNTRIES = (window.COUNTRY_LIST || [['CN', '中国', '86']]).map(function (c) {
+    return { iso: c[0], name: c[1], dial: c[2] };
+  });
+
   var sel = document.getElementById('countrySelect');
   if (sel) {
     COUNTRIES.forEach(function (c, i) {
       var o = document.createElement('option');
-      o.value = c[0];
-      o.textContent = c[1] + ' ' + c[0];
-      if (i === 0) o.selected = true;
+      o.value = c.dial;
+      o.textContent = c.name + ' +' + c.dial;
+      if (c.iso === 'CN') o.selected = true;
       sel.appendChild(o);
     });
+  }
+
+  /* 输入框里带 + 号时，自动匹配对应国家 */
+  function detectDial(value) {
+    var v = String(value || '').trim();
+    if (v.charAt(0) !== '+') return null;
+    var digits = v.slice(1).replace(/\D/g, '');
+    // 从长到短匹配，避免 +1 抢走 +1809
+    var sorted = COUNTRIES.slice().sort(function (a, b) { return b.dial.length - a.dial.length; });
+    for (var i = 0; i < sorted.length; i++) {
+      if (digits.indexOf(sorted[i].dial) === 0) return sorted[i];
+    }
+    return null;
   }
 
   /* ================= 密码可见 ================= */
@@ -246,11 +254,29 @@
   var fReg = document.getElementById('formRegister');
   var fForgot = document.getElementById('formForgot');
 
+  /* 把「区号选择 + 本地号码」组合成 E.164；用户直接输入 + 开头时以输入为准 */
+  function composeNumber(raw, dial) {
+    var v = String(raw || '').trim().replace(/[\s\-()]/g, '');
+    if (!v) return '';
+    if (v.charAt(0) === '+') return '+' + v.slice(1).replace(/\D/g, '');
+    var d = v.replace(/\D/g, '');
+    if (!d) return '';
+    // 用户自己带了国家码（比如 8613800001111），就不再重复加
+    if (dial && d.indexOf(dial) === 0 && d.length > dial.length + 5) return '+' + d;
+    return dial ? '+' + dial + d : d;
+  }
+
   if (fReg && document.getElementById('codeHintReg')) {
     var regHint = document.getElementById('codeHintReg');
     var countrySel = document.getElementById('countrySelect');
     fReg.account.addEventListener('input', function () {
       var v = (fReg.account.value || '').trim();
+
+      // 用户手动输入 +86 / +1 时，同步右侧区号下拉
+      if (sel && v.charAt(0) === '+') {
+        var hit = detectDial(v);
+        if (hit) sel.value = hit.dial;
+      }
       if (isEmail(v)) {
         regHint.textContent = t('验证码会发送到该邮箱，请注意查收（可能在垃圾箱）', 'Code goes to this email, check spam too');
         if (countrySel) countrySel.style.display = 'none';
@@ -269,9 +295,10 @@
         var acc = (fReg.account.value || '').trim();
         if (!acc) return { error: t('请先填写手机号或邮箱', 'Enter your phone or email first') };
         if (isEmail(acc)) return { value: acc, channel: 'email' };
-        var phone = normalizePhone(acc);
+        var dial = sel ? sel.value : '86';
+        var phone = composeNumber(acc, dial);
         if (!isPhone(phone)) return { error: t('格式不正确，请填写手机号或邮箱', 'Invalid phone or email') };
-        return { value: phone, channel: 'sms', intl: phone.charAt(0) === '+' && !/^\+86/.test(phone) };
+        return { value: phone, channel: 'sms', intl: !/^\+86/.test(phone) };
       }
     });
   }
@@ -321,7 +348,8 @@
       e.preventDefault();
       var accRaw = (fReg.account.value || '').trim();
       var isMail = isEmail(accRaw);
-      var phone = isMail ? accRaw : normalizePhone(accRaw);
+      var dial = sel ? sel.value : '86';
+      var phone = isMail ? accRaw : composeNumber(accRaw, dial);
       var code = (fReg.code.value || '').trim();
       var p1 = fReg.password.value || '';
       var p2 = fReg.password2.value || '';
