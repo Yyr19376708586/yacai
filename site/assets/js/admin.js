@@ -2824,6 +2824,151 @@
   };
 
 
+  /* ================= 消息模板 ================= */
+  TITLES.templates = '消息模板';
+  var tplTab = '';
+
+  VIEWS.templates = async function (root) {
+    var d = await API.get('/admin/templates' + (tplTab ? '?channel=' + tplTab : ''));
+    var list = d.list;
+    var sample = d.sample || {};
+
+    var CH = { sms: '短信', email: '邮件' };
+    var CH_CLS = { sms: 'blue', email: 'purple' };
+
+    var rows = list.map(function (t) {
+      return '<tr>'
+        + '<td><span class="a-badge ' + CH_CLS[t.channel] + '">' + CH[t.channel] + '</span></td>'
+        + '<td>' + esc(t.name) + '<div class="a-tpl-code">' + esc(t.code) + '</div></td>'
+        + '<td class="a-tpl-body"><div class="a-tpl-body-in">' + esc(t.preview_text || '') + '</div></td>'
+        + '<td>' + (t.enabled ? '<span class="a-badge green">启用</span>' : '<span class="a-badge gray">停用</span>') + '</td>'
+        + '<td class="a-tpl-remark">' + esc(t.remark || '—') + '</td>'
+        + '<td><button class="a-btn a-btn-sm" data-tedit="' + t.id + '">编辑</button> '
+        + '<button class="a-btn a-btn-sm a-btn-read" data-ttest="' + t.id + '">测试</button> '
+        + '<button class="a-btn a-btn-sm a-btn-danger" data-tdel="' + t.id + '">删除</button></td>'
+        + '</tr>';
+    }).join('');
+
+    root.innerHTML = '<div class="a-card">'
+      + '<div class="a-tabs">'
+      + ['', 'sms', 'email'].map(function (k) {
+          return '<button class="a-tab' + (tplTab === k ? ' is-active' : '') + '" data-ttab="' + k + '">'
+            + (k === '' ? '全部' : CH[k]) + '</button>';
+        }).join('')
+      + '</div>'
+      + '<div class="a-toolbar"><span style="color:#6b7280;font-size:12.5px;">共 ' + list.length + ' 条 · 文案里的 {{变量}} 会被实际内容替换</span>'
+      + '<span class="spacer"></span><button class="a-btn a-btn-primary" id="tAdd">+ 新建模板</button></div>'
+      + '<div class="a-table-wrap"><table class="a-table"><thead><tr>'
+      + '<th style="width:70px;">渠道</th><th>名称 / 标识</th><th>文案预览</th><th style="width:80px;">状态</th><th>备注</th><th style="width:190px;">操作</th>'
+      + '</tr></thead><tbody>' + (rows || '<tr><td colspan="6"><div class="a-empty">还没有模板</div></td></tr>') + '</tbody></table></div></div>';
+
+    root.querySelectorAll('[data-ttab]').forEach(function (b) {
+      b.addEventListener('click', function () { tplTab = b.dataset.ttab; route(); });
+    });
+    root.querySelector('#tAdd').addEventListener('click', function () { editTpl(null, sample); });
+    root.querySelectorAll('[data-tedit]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        editTpl(list.filter(function (x) { return String(x.id) === b.dataset.tedit; })[0], sample);
+      });
+    });
+    root.querySelectorAll('[data-ttest]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var tpl = list.filter(function (x) { return String(x.id) === b.dataset.ttest; })[0];
+        openModal({
+          title: '测试发送 · ' + tpl.name, width: 440,
+          body: '<div class="a-form-row"><label>' + (tpl.channel === 'sms' ? '接收手机号' : '接收邮箱') + '</label>'
+            + '<input id="ttTo" placeholder="' + (tpl.channel === 'sms' ? '例如 13900001111' : 'name@example.com') + '"></div>'
+            + '<p style="font-size:12.5px;color:#6b7280;margin:8px 0 0;">验证码统一发 123456，仅用于测试文案。</p>',
+          foot: '<button class="a-btn" data-close>取消</button><button class="a-btn a-btn-primary" id="ttGo">发送</button>',
+          onMount: function (r) {
+            r.querySelector('#ttGo').addEventListener('click', function () {
+              var to = r.querySelector('#ttTo').value.trim();
+              if (!to) return toast('请填写接收地址');
+              API.post('/admin/templates/' + tpl.id + '/test', { to: to })
+                .then(function (res) {
+                  closeModal();
+                  toast(res.mock ? '已发送（本地 console 模式，验证码见服务端日志）' : '已发送');
+                })
+                .catch(function (e) { toast(e.message); });
+            });
+          }
+        });
+      });
+    });
+    root.querySelectorAll('[data-tdel]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        confirmBox('删除这个模板？程序里如果还在调用会发不出去。', function () {
+          API.del('/admin/templates/' + b.dataset.tdel)
+            .then(function () { toast('已删除'); route(); })
+            .catch(function (e) { toast(e.message); });
+        });
+      });
+    });
+  };
+
+  function editTpl(t, sample) {
+    var isNew = !t;
+    var data = t || { channel: 'sms', code: '', name: '', subject: '', body: '', provider_template: '', enabled: 1, remark: '' };
+
+    function previewHtml(body) {
+      return String(body || '').replace(/\{\{\s*([\w.]+)\s*\}\}/g, function (m, k) {
+        return sample[k] !== undefined ? sample[k] : '{{' + k + '}}';
+      });
+    }
+
+    openModal({
+      title: isNew ? '新建模板' : '编辑模板', width: 720,
+      body: '<div class="a-form-cols">'
+        + '<div class="a-form-row"><label>渠道</label><select id="tCh"' + (isNew ? '' : ' disabled') + '>'
+        + '<option value="sms"' + (data.channel === 'sms' ? ' selected' : '') + '>短信</option>'
+        + '<option value="email"' + (data.channel === 'email' ? ' selected' : '') + '>邮件</option>'
+        + '</select></div>'
+        + '<div class="a-form-row"><label>调用标识</label><input id="tCode" value="' + esc(data.code) + '" placeholder="verify_code"></div>'
+        + '</div>'
+        + '<div class="a-form-row"><label>模板名称</label><input id="tName" value="' + esc(data.name) + '" placeholder="注册验证码"></div>'
+        + '<div class="a-form-row" id="tSubjectRow"' + (data.channel === 'email' ? '' : ' hidden') + '><label>邮件标题</label><input id="tSubject" value="' + esc(data.subject || '') + '"></div>'
+        + '<div class="a-form-row"><label>文案内容</label><textarea id="tBody" rows="7" placeholder="支持 {{code}} 这样的变量">' + esc(data.body) + '</textarea></div>'
+        + '<div class="a-form-row"><label>短信服务商模板编号 <span class="a-th-sub">短信专用，阿里云后台申请到的 SMS_xxx</span></label><input id="tProvider" value="' + esc(data.provider_template || '') + '"></div>'
+        + '<div class="a-form-cols">'
+        + '<div class="a-form-row"><label>状态</label><select id="tEnabled"><option value="1"' + (data.enabled ? ' selected' : '') + '>启用</option><option value="0"' + (!data.enabled ? ' selected' : '') + '>停用</option></select></div>'
+        + '<div class="a-form-row"><label>备注</label><input id="tRemark" value="' + esc(data.remark || '') + '" placeholder="什么时候发送"></div>'
+        + '</div>'
+        + '<div class="a-form-row"><label>效果预览</label><div class="a-tpl-preview" id="tPreview"></div></div>',
+      foot: '<button class="a-btn" data-close>取消</button><button class="a-btn a-btn-primary" id="tSave">保存</button>',
+      onMount: function (root2) {
+        var bodyEl = root2.querySelector('#tBody');
+        var prev = root2.querySelector('#tPreview');
+        function paint() { prev.innerHTML = previewHtml(bodyEl.value) || '<span style="color:#b0b6c3;">（空）</span>'; }
+        bodyEl.addEventListener('input', paint);
+        paint();
+
+        root2.querySelector('#tCh').addEventListener('change', function (e) {
+          root2.querySelector('#tSubjectRow').hidden = e.target.value !== 'email';
+        });
+
+        root2.querySelector('#tSave').addEventListener('click', function () {
+          var payload = {
+            channel: root2.querySelector('#tCh').value,
+            code: root2.querySelector('#tCode').value.trim(),
+            name: root2.querySelector('#tName').value.trim(),
+            subject: root2.querySelector('#tSubject').value.trim(),
+            body: root2.querySelector('#tBody').value,
+            provider_template: root2.querySelector('#tProvider').value.trim(),
+            enabled: Number(root2.querySelector('#tEnabled').value),
+            remark: root2.querySelector('#tRemark').value.trim()
+          };
+          if (!payload.code) return toast('请填写调用标识');
+          if (!payload.name) return toast('请填写名称');
+          if (!payload.body.trim()) return toast('请填写文案');
+          var req = isNew ? API.post('/admin/templates', payload) : API.put('/admin/templates/' + data.id, payload);
+          req.then(function () { closeModal(); toast('已保存'); route(); })
+            .catch(function (e) { toast(e.message); });
+        });
+      }
+    });
+  }
+
+
   /* ================= 启动 ================= */
   async function boot() {
     try {
