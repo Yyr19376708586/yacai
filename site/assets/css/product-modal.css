@@ -516,3 +516,11 @@
 .pm-video .tiktok-embed { margin: 0 !important; border-radius: 12px; overflow: hidden; background: #000; }
 .pm-video.is-playing { cursor: default; }
 .pm-video.is-playing:hover { transform: none; box-shadow: none; }
+/* 本地视频播放器 */
+.pm-video-local { cursor: default; }
+.pm-video-local:hover { transform: none; box-shadow: 0 6px 18px rgba(20,60,32,.08); }
+.pm-video-player {
+  width: 100%; aspect-ratio: 9 / 16; object-fit: cover;
+  background: #000; border-radius: 12px; display: block;
+}
+.media-grid .pm-video-player { aspect-ratio: 9 / 16; }

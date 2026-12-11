@@ -1693,4 +1693,7 @@ input[type="text"]:focus, input[type="password"]:focus, textarea:focus, select:f
 }
 .a-video-btn:hover { background: #f1f5f9; border-color: #94a3b8; }
 .a-video-preview { width: 100%; aspect-ratio: 9/16; background: #000; border-radius: 10px; overflow: hidden; }
-.a-video-preview iframe { width: 100%; height: 100%; border: 0; display: block; }
+.a-video-preview iframe { width: 100%; height: 100%; border: 0; display: block; }.a-video-badge {
+  flex: 0 0 auto; font-size: 11px; color: #047857; background: #d1fae5;
+  border-radius: 5px; padding: 2px 6px;
+}

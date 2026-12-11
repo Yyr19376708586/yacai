@@ -108,7 +108,7 @@ async function attachVideos(list) {
   if (!list.length) return list;
   const ids = list.map(function (p) { return p.id; });
   const rows = await db.query(
-    'SELECT id, product_id, platform, title, url, cover, sort FROM videos WHERE product_id IN (?) ORDER BY sort ASC, id ASC',
+    'SELECT id, product_id, platform, title, url, cover, file, sort FROM videos WHERE product_id IN (?) ORDER BY sort ASC, id ASC',
     [ids]
   );
   const map = {};
@@ -125,6 +125,7 @@ async function saveVideos(productId, videos) {
         url: String((v && v.url) || '').trim(),
         title: String((v && v.title) || '').trim().slice(0, 120),
         cover: String((v && v.cover) || '').trim().slice(0, 255),
+        file: String((v && v.file) || '').trim().slice(0, 255),
         platform: String((v && v.platform) || 'tiktok').trim().slice(0, 20)
       };
     })
@@ -132,8 +133,8 @@ async function saveVideos(productId, videos) {
     .slice(0, 20);
   for (let i = 0; i < clean.length; i++) {
     await db.execute(
-      'INSERT INTO videos (product_id, platform, title, url, cover, sort) VALUES (?,?,?,?,?,?)',
-      [productId, clean[i].platform, clean[i].title || null, clean[i].url, clean[i].cover || null, i]
+      'INSERT INTO videos (product_id, platform, title, url, cover, file, sort) VALUES (?,?,?,?,?,?,?)',
+      [productId, clean[i].platform, clean[i].title || null, clean[i].url, clean[i].cover || null, clean[i].file || null, i]
     );
   }
 }

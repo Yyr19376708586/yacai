@@ -96,7 +96,7 @@ router.get('/products/:id', wrap(async function (req, res) {
     [product.id]
   )).map(function (r) { return r.path; });
   product.videos = await db.query(
-    'SELECT id, platform, title, title_en, url, cover FROM videos WHERE product_id = ? AND status = 1 ORDER BY sort ASC, id ASC',
+    'SELECT id, platform, title, title_en, url, cover, file FROM videos WHERE product_id = ? AND status = 1 ORDER BY sort ASC, id ASC',
     [product.id]
   );
   ok(res, product);
@@ -110,7 +110,7 @@ router.get('/videos', wrap(async function (req, res) {
   const limit = Math.min(Number(req.query.limit) || 60, 120);
 
   const list = await db.query(
-    `SELECT v.id, v.product_id, v.platform, v.title, v.title_en, v.url, v.cover,
+    `SELECT v.id, v.product_id, v.platform, v.title, v.title_en, v.url, v.cover, v.file,
             p.title AS product_title, p.cover AS product_cover
        FROM videos v LEFT JOIN products p ON p.id = v.product_id
       WHERE ${where.join(' AND ')}

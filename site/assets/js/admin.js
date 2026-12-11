@@ -1147,6 +1147,8 @@
                   + '</button>'
                   + '<span class="a-video-title">' + esc(v.title || '（无标题）') + '</span>'
                   + '<span class="a-video-url" title="' + esc(v.url) + '">' + esc(v.url) + '</span>'
+                  + (v.file ? '<span class="a-video-badge">已上传</span>' : '')
+                  + '<button type="button" class="a-video-btn" data-vupload="' + i + '">传视频</button>'
                   + '<button type="button" class="a-video-btn" data-vpreview="' + i + '">预览</button>'
                   + '<button type="button" class="a-video-rm" data-vrm="' + i + '">删除</button>'
                   + '</div>';
@@ -1155,6 +1157,9 @@
 
           root.querySelectorAll('[data-vrm]').forEach(function (b) {
             b.addEventListener('click', function () { videos.splice(Number(b.dataset.vrm), 1); paintVideos(); });
+          });
+          root.querySelectorAll('[data-vupload]').forEach(function (b) {
+            b.addEventListener('click', function () { uploadVideoFile(Number(b.dataset.vupload)); });
           });
           root.querySelectorAll('[data-vcover]').forEach(function (b) {
             b.addEventListener('click', function () {
@@ -1165,6 +1170,27 @@
           root.querySelectorAll('[data-vpreview]').forEach(function (b) {
             b.addEventListener('click', function () { previewVideo(videos[Number(b.dataset.vpreview)]); });
           });
+        }
+        function uploadVideoFile(idx) {
+          var input = document.createElement('input');
+          input.type = 'file';
+          input.accept = 'video/mp4';
+          input.addEventListener('change', function () {
+            var f = input.files && input.files[0];
+            if (!f) return;
+            if (f.size > 6 * 1024 * 1024) return toast('视频超过 6MB，请先压缩');
+            var fr = new FileReader();
+            fr.addEventListener('load', async function () {
+              try {
+                var res = await API.post('/admin/media/upload', { data: fr.result, name: f.name });
+                videos[idx].file = res.path;
+                toast('视频已上传，保存后前台直接播放');
+                paintVideos();
+              } catch (e) { toast(e.message); }
+            });
+            fr.readAsDataURL(f);
+          });
+          input.click();
         }
         function previewVideo(v) {
           var m = String(v.url).match(/tiktok\.com\/.*\/(?:video|photo)\/(\d{8,})/i);

@@ -66,6 +66,15 @@
       ? '<img class="pm-video-cover" src="/' + esc(coverSrc) + '" alt="">'
       : '';
     var sub = v.product_title ? '<span class="media-video-product">' + esc(v.product_title) + '</span>' : '';
+
+    if (v.file) {
+      return '<div class="pm-video media-video pm-video-local">'
+        + '<video class="pm-video-player" src="/' + esc(v.file) + '" controls playsinline preload="metadata"'
+        + (coverSrc ? ' poster="/' + esc(coverSrc) + '"' : '') + '></video>'
+        + '<div class="pm-video-title">' + (title ? esc(title) : '实拍视频') + sub + '</div>'
+        + '</div>';
+    }
+
     return '<div class="pm-video media-video" data-vurl="' + esc(v.url) + '" data-vid="' + esc(info.id) + '">'
       + '<div class="pm-video-inner">'
       + cover
@@ -78,6 +87,7 @@
 
   function bind() {
     grid.querySelectorAll('.pm-video').forEach(function (el) {
+      if (el.classList.contains('pm-video-local')) return;
       el.addEventListener('click', function () {
         var id = el.dataset.vid;
         if (!id) { window.open(el.dataset.vurl, '_blank', 'noopener'); return; }
