@@ -20,9 +20,41 @@
   function videoInfo(url) {
     var u = String(url || '');
     var m = u.match(/tiktok\.com\/.*\/(?:video|photo)\/(\d{8,})/i);
-    if (m) return { kind: 'tiktok', embed: 'https://www.tiktok.com/player/v1/' + m[1] + '?autoplay=1&muted=1&loop=0&music_info=0&description=0&rel=0' };
-    if (/douyin\.com\/video\/\d+/i.test(u)) return { kind: 'douyin', embed: '' };
-    return { kind: 'other', embed: '' };
+    if (m) return { kind: 'tiktok', id: m[1] };
+    if (/douyin\.com\/video\/\d+/i.test(u)) return { kind: 'douyin', id: '' };
+    return { kind: 'other', id: '' };
+  }
+
+  function ensureTikTokEmbed(cb) {
+    if (window.tiktokEmbed && window.tiktokEmbed.lib) { cb(); return; }
+    var old = document.getElementById('tiktok-embed-js');
+    if (old) {
+      if (old.dataset.loaded === '1') { cb(); return; }
+      old.addEventListener('load', cb);
+      return;
+    }
+    var s = document.createElement('script');
+    s.id = 'tiktok-embed-js';
+    s.src = 'https://www.tiktok.com/embed.js';
+    s.async = true;
+    s.addEventListener('load', function () { s.dataset.loaded = '1'; cb(); });
+    s.addEventListener('error', function () { cb(); });
+    document.body.appendChild(s);
+  }
+
+  function renderTikTokEmbed(container, url, id) {
+    container.classList.add('is-playing');
+    container.innerHTML = '<blockquote class="tiktok-embed" cite="' + esc(url) + '" data-video-id="' + id + '"'
+      + ' style="max-width:325px;min-width:288px;margin:0;">'
+      + '<section><a target="_blank" rel="noopener" href="' + esc(url) + '">在 TikTok 观看</a></section>'
+      + '</blockquote>';
+    ensureTikTokEmbed(function () {
+      try {
+        if (window.tiktokEmbed && window.tiktokEmbed.lib && window.tiktokEmbed.lib.render) {
+          window.tiktokEmbed.lib.render();
+        }
+      } catch (e) {}
+    });
   }
 
   function card(v) {
@@ -34,7 +66,7 @@
       ? '<img class="pm-video-cover" src="/' + esc(coverSrc) + '" alt="">'
       : '';
     var sub = v.product_title ? '<span class="media-video-product">' + esc(v.product_title) + '</span>' : '';
-    return '<div class="pm-video media-video" data-vurl="' + esc(v.url) + '" data-vembed="' + esc(info.embed) + '">'
+    return '<div class="pm-video media-video" data-vurl="' + esc(v.url) + '" data-vid="' + esc(info.id) + '">'
       + '<div class="pm-video-inner">'
       + cover
       + '<span class="pm-video-play" aria-hidden="true">▶</span>'
@@ -47,10 +79,9 @@
   function bind() {
     grid.querySelectorAll('.pm-video').forEach(function (el) {
       el.addEventListener('click', function () {
-        var embed = el.dataset.vembed;
-        if (!embed) { window.open(el.dataset.vurl, '_blank', 'noopener'); return; }
-        el.innerHTML = '<div class="pm-video-frame"><iframe src="' + embed
-          + '" allow="encrypted-media; fullscreen" frameborder="0" allowfullscreen></iframe></div>';
+        var id = el.dataset.vid;
+        if (!id) { window.open(el.dataset.vurl, '_blank', 'noopener'); return; }
+        renderTikTokEmbed(el, el.dataset.vurl, id);
       });
     });
   }
