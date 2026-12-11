@@ -48,25 +48,50 @@ router.get('/media/tiktok-meta', requireWrite, wrap(async function (req, res) {
       signal: AbortSignal.timeout(9000)
     });
     if (r.ok) oe = await r.json();
-  } catch (e) {
-    return fail(res, '抓取失败：' + e.message, 502);
-  }
+  } catch (e) { /* oEmbed 失败继续走页面抓取 */ }
 
-  if (!oe) {
+  // 页面抓取（手机 UA 能拿到 SSR 数据：封面、标题、作者）
+  let pageDesc = '';
+  let pageCover = '';
+  let pageAuthor = '';
+  try {
+    const pr = await fetch(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+        'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8'
+      },
+      signal: AbortSignal.timeout(15000)
+    });
+    if (pr.ok) {
+      const html = await pr.text();
+      const pick = function (key) {
+        const m = new RegExp('"' + key + '":"((?:[^"\\\\]|\\\\.)*)"').exec(html);
+        if (!m) return '';
+        try { return JSON.parse('"' + m[1] + '"'); } catch (e) { return ''; }
+      };
+      pageDesc = pick('desc');
+      pageCover = pick('originCover') || pick('cover') || pick('dynamicCover');
+      pageAuthor = pick('nickname');
+      if (pageCover) pageCover = pageCover.replace(/&amp;/g, '&');
+    }
+  } catch (e) { /* 抓取失败用 oEmbed 兜底 */ }
+
+  if (!oe && !pageCover && !pageDesc) {
     return ok(res, { url, title: '', cover: '', author: '', note: 'TikTok 没返回标题和封面，请手动填写' });
   }
 
-  const author = String(oe.author_name || '').trim();
-  let title = String(oe.title || '').replace(/'s Creator Profile$/i, '').trim();
+  const author = String((oe && oe.author_name) || pageAuthor || '').trim();
+  let title = String((oe && oe.title) || pageDesc || '').replace(/'s Creator Profile$/i, '').trim();
+  if (title.length > 110) title = title.slice(0, 110);
   if (!title) title = author;
 
   let coverPath = '';
-  const thumb = String(oe.thumbnail_url || '').trim();
+  const thumb = String((oe && oe.thumbnail_url) || pageCover || '').trim();
   if (thumb) {
     try {
       const img = await fetch(thumb, {
-        headers: { 'User-Agent': 'Mozilla/5.0', 'Referer': 'https://www.tiktok.com/' },
-        signal: AbortSignal.timeout(9000)
+        headers: { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15', 'Referer': 'https://www.tiktok.com/' },
+        signal: AbortSignal.timeout(12000)
       });
       if (img.ok) {
         const buf = Buffer.from(await img.arrayBuffer());
@@ -77,7 +102,7 @@ router.get('/media/tiktok-meta', requireWrite, wrap(async function (req, res) {
           coverPath = env.upload.urlPrefix + filename;
           await db.execute(
             'INSERT INTO media (name, path, type, size, uploaded_by, folder_id) VALUES (?,?,?,?,?,?)',
-            ['TikTok 封面', coverPath, 'image', buf.length, req.admin.id, null]
+            ['TikTok 封面 ' + (title || '').slice(0, 20), coverPath, 'image', buf.length, req.admin.id, null]
           );
         }
       }
