@@ -107,7 +107,6 @@ app.use('/api/public', require('./routes/public'));
 app.use('/api/auth/oauth', require('./routes/oauth'));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/user', require('./routes/user'));
-app.use('/api/tiktok', require('./routes/tiktok'));
 app.use('/api/admin', require('./routes/admin'));
 
 /* ---------------- 静态站 ---------------- */

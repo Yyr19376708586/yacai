@@ -713,7 +713,7 @@
     { group: '总览', items: [{ key: 'dashboard', name: '仪表盘', ico: '◫' }] },
     { group: '交易', items: [{ key: 'orders', name: '订单管理', ico: '☰' }, { key: 'products', name: '商品管理', ico: '▤' }] },
     { group: '客户', items: [{ key: 'users', name: '用户管理', ico: '☺' }, { key: 'appointments', name: '在线预约', ico: '✉' }, { key: 'contacts', name: '联系通道', ico: '☎' }] },
-    { group: '内容', items: [{ key: 'news', name: '新闻管理', ico: '✎' }, { key: 'cases', name: '案例管理', ico: '☆' }, { key: 'banners', name: '轮播管理', ico: '▦' }, { key: 'media', name: '媒体库', ico: '▧' }, { key: 'tiktok', name: 'TikTok 发布', ico: '▶' }] },
+    { group: '内容', items: [{ key: 'news', name: '新闻管理', ico: '✎' }, { key: 'cases', name: '案例管理', ico: '☆' }, { key: 'banners', name: '轮播管理', ico: '▦' }, { key: 'media', name: '媒体库', ico: '▧' },] },
     { group: '系统', items: [{ key: 'admins', name: '管理员与权限', ico: '⚙' }, { key: 'templates', name: '消息模板', ico: '✉' }, { key: 'logs', name: '日志中心', ico: '▤' }, { key: 'settings', name: '站点设置', ico: '⛭' }] }
   ];
 
@@ -3048,136 +3048,6 @@
     });
   }
 
-
-  /* ================= TikTok 发布 ================= */
-  TITLES.tiktok = 'TikTok 发布';
-
-  VIEWS.tiktok = async function (root) {
-    var st = await API.get('/admin/tiktok/status');
-
-    var statusCard = '<div class="a-tk-grid">'
-      + '<div class="a-tk-card">'
-      +   '<div class="a-tk-label">应用配置</div>'
-      +   '<div class="a-tk-value ' + (st.configured ? 'ok' : 'no') + '">' + (st.configured ? '已填写 ' + esc(st.clientKey) : '未配置') + '</div>'
-      + '</div>'
-      + '<div class="a-tk-card">'
-      +   '<div class="a-tk-label">账号连接</div>'
-      +   '<div class="a-tk-value ' + (st.connected && !st.expired ? 'ok' : 'no') + '">'
-      +     (st.connected ? (st.expired ? '授权已过期' : '已连接' + (st.displayName ? ' · ' + esc(st.displayName) : '')) : '未连接')
-      +   '</div>'
-      + '</div>'
-      + '<div class="a-tk-card">'
-      +   '<div class="a-tk-label">授权到期</div>'
-      +   '<div class="a-tk-value">' + (st.expiresAt ? esc(String(st.expiresAt).replace('T', ' ').slice(0, 19)) : '—') + '</div>'
-      + '</div>'
-      + '</div>';
-
-    root.innerHTML = '<div class="a-card">'
-      + '<div class="a-card-head"><h2>上传到 TikTok（草稿箱）</h2>'
-      +   '<span class="a-th-sub">视频传到你的 TikTok 草稿箱，再用手机 App 点发布，最稳妥</span></div>'
-      + statusCard
-      + '<div class="a-tk-section">'
-      +   '<h3>第一步：填开发者应用</h3>'
-      +   '<p class="a-tk-desc">去 <a href="https://developers.tiktok.com/" target="_blank" rel="noopener">developers.tiktok.com</a> 建应用，把 Client Key / Client Secret 填这里。</p>'
-      +   '<div class="a-form-cols">'
-      +     '<div class="a-form-row"><label>Client Key</label><input id="tkKey" placeholder="例如 awxxxxxxxxxxxx"></div>'
-      +     '<div class="a-form-row"><label>Client Secret</label><input id="tkSecret" type="password" placeholder="只保存不显示"></div>'
-      +   '</div>'
-      +   '<div class="a-form-row"><label>回调地址（复制到 TikTok 应用后台）</label>'
-      +     '<div class="a-link-row"><input id="tkCallback" readonly value="' + esc(st.callbackUrl) + '"><button class="a-btn a-btn-sm" id="tkCopyCb">复制</button></div>'
-      +   '</div>'
-      +   '<div class="a-tk-actions"><button class="a-btn a-btn-primary" id="tkSave">保存配置</button></div>'
-      + '</div>'
-      + '<div class="a-tk-section">'
-      +   '<h3>第二步：连接账号</h3>'
-      +   '<p class="a-tk-desc">点下面的按钮会跳转到 TikTok 授权页，登录并同意后自动回来。</p>'
-      +   '<div class="a-tk-actions">'
-      +     '<button class="a-btn a-btn-primary" id="tkConnect">连接 TikTok</button>'
-      +     (st.connected ? '<button class="a-btn a-btn-danger" id="tkDisconnect">断开连接</button>' : '')
-      +   '</div>'
-      + '</div>'
-      + '<div class="a-tk-section">'
-      +   '<h3>第三步：选视频上传</h3>'
-      +   '<p class="a-tk-desc">支持 MP4，建议 100MB 以内。上传过程中别关页面。</p>'
-      +   '<div class="a-tk-drop" id="tkDrop">'
-      +     '<input type="file" id="tkFile" accept="video/mp4" hidden>'
-      +     '<div class="a-tk-drop-inner"><div class="a-tk-drop-ico">▶</div><div>点这里选择视频</div><div class="a-th-sub">MP4，200MB 以内</div></div>'
-      +   '</div>'
-      +   '<div class="a-tk-progress" id="tkProgress" style="display:none;"><div class="a-tk-bar"><i id="tkBar"></i></div><span id="tkPct">0%</span></div>'
-      + '</div>'
-      + '</div>';
-
-    var $ = function (s) { return root.querySelector(s); };
-
-    $('#tkCopyCb').addEventListener('click', function () {
-      copyText($('#tkCallback').value).then(function () { toast('回调地址已复制'); });
-    });
-
-    $('#tkSave').addEventListener('click', async function () {
-      var key = $('#tkKey').value.trim();
-      var secret = $('#tkSecret').value.trim();
-      if (!key || !secret) return toast('两个都要填');
-      try {
-        await API.post('/admin/tiktok/config', { clientKey: key, clientSecret: secret });
-        toast('配置已保存');
-        route();
-      } catch (e) { toast(e.message); }
-    });
-
-    $('#tkConnect').addEventListener('click', async function () {
-      try {
-        var r = await API.get('/admin/tiktok/connect-url');
-        location.href = r.url;
-      } catch (e) { toast(e.message); }
-    });
-
-    var dis = $('#tkDisconnect');
-    if (dis) {
-      dis.addEventListener('click', function () {
-        confirmBox('断开后需要重新授权，确定？', async function () {
-          try { await API.post('/admin/tiktok/disconnect', {}); toast('已断开'); route(); } catch (e) { toast(e.message); }
-        });
-      });
-    }
-
-    // 选文件 + 上传
-    var drop = $('#tkDrop'), fileInput = $('#tkFile'), prog = $('#tkProgress'), bar = $('#tkBar'), pct = $('#tkPct');
-    drop.addEventListener('click', function () { fileInput.click(); });
-    fileInput.addEventListener('change', function () {
-      var f = fileInput.files && fileInput.files[0];
-      if (!f) return;
-      if (!st.connected) return toast('请先连接 TikTok');
-      if (f.size > 200 * 1024 * 1024) return toast('视频超过 200MB');
-      if (f.size > 60 * 1024 * 1024 && !confirm('视频有 ' + Math.round(f.size / 1048576) + 'MB，上传可能较久，继续？')) return;
-
-      var xhr = new XMLHttpRequest();
-      xhr.open('POST', '/api/admin/tiktok/upload', true);
-      xhr.setRequestHeader('Content-Type', 'application/octet-stream');
-      xhr.setRequestHeader('x-file-name', encodeURIComponent(f.name));
-      xhr.withCredentials = true;
-
-      prog.style.display = 'flex';
-      xhr.upload.onprogress = function (e) {
-        if (!e.lengthComputable) return;
-        var p = Math.round(e.loaded / e.total * 100);
-        bar.style.width = p + '%';
-        pct.textContent = p + '%';
-      };
-      xhr.onload = function () {
-        var j = {};
-        try { j = JSON.parse(xhr.responseText); } catch (e) {}
-        if (xhr.status >= 200 && xhr.status < 300 && j.ok) {
-          bar.style.width = '100%'; pct.textContent = '完成';
-          toast('已上传到 TikTok 草稿箱，打开 App 点发布即可');
-        } else {
-          pct.textContent = '失败';
-          toast((j && j.message) || ('上传失败（HTTP ' + xhr.status + '）'));
-        }
-      };
-      xhr.onerror = function () { pct.textContent = '失败'; toast('网络中断，请重试'); };
-      xhr.send(f);
-    });
-  };
 
   /* ================= 启动 ================= */
   async function boot() {
