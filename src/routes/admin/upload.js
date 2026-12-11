@@ -22,8 +22,61 @@ const ALLOWED = {
   'image/gif': '.gif'
 };
 
-router.post('/media/upload', requireWrite, wrap(async function (req, res) {
-  const b = req.body || {};
+/* ---- TikTok 元信息：用境外服务器代取标题与封面（国内无需翻墙）---- */
+router.get('/media/tiktok-meta', requireWrite, wrap(async function (req, res) {
+  const url = String(req.query.url || '').trim();
+  if (!/^https?:\/\/(www\.)?tiktok\.com\//i.test(url)) {
+    return fail(res, '只支持 TikTok 链接');
+  }
+
+  let oe = null;
+  try {
+    const r = await fetch('https://www.tiktok.com/oembed?url=' + encodeURIComponent(url), {
+      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36' },
+      signal: AbortSignal.timeout(9000)
+    });
+    if (r.ok) oe = await r.json();
+  } catch (e) {
+    return fail(res, '抓取失败：' + e.message, 502);
+  }
+
+  if (!oe) {
+    // 图文帖 oEmbed 目前不支持，返回空，让前端手动填
+    return ok(res, { title: '', cover: '', author: '', note: '这条是图文帖，TikTok 不提供标题和封面，请手动填写' });
+  }
+
+  const author = String(oe.author_name || '').trim();
+  let title = String(oe.title || '').replace(/'s Creator Profile$/i, '').trim();
+  if (!title) title = author;
+
+  let coverPath = '';
+  const thumb = String(oe.thumbnail_url || '').trim();
+  if (thumb) {
+    try {
+      const img = await fetch(thumb, {
+        headers: { 'User-Agent': 'Mozilla/5.0', 'Referer': 'https://www.tiktok.com/' },
+        signal: AbortSignal.timeout(9000)
+      });
+      if (img.ok) {
+        const buf = Buffer.from(await img.arrayBuffer());
+        if (buf.length && buf.length <= env.upload.maxSize) {
+          if (!fs.existsSync(env.upload.dir)) fs.mkdirSync(env.upload.dir, { recursive: true });
+          const filename = 'tiktok-' + Date.now().toString(36) + '-' + crypto.randomBytes(3).toString('hex') + '.jpg';
+          fs.writeFileSync(path.join(env.upload.dir, filename), buf);
+          coverPath = env.upload.urlPrefix + filename;
+          await db.execute(
+            'INSERT INTO media (name, path, type, size, uploaded_by, folder_id) VALUES (?,?,?,?,?,?)',
+            ['TikTok 封面', coverPath, 'image', buf.length, req.admin.id, null]
+          );
+        }
+      }
+    } catch (e) { /* 封面失败不影响主流程 */ }
+  }
+
+  ok(res, { title, cover: coverPath, author });
+}));
+
+router.post('/media/upload', requireWrite, wrap(async function (req, res) {  const b = req.body || {};
   const dataUrl = String(b.data || '');
   const name = String(b.name || '').slice(0, 120) || 'image';
 

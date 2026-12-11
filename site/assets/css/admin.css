@@ -1673,3 +1673,7 @@ input[type="text"]:focus, input[type="password"]:focus, textarea:focus, select:f
   transition: background .15s, border-color .15s;
 }
 .a-video-rm:hover { background: #fee2e2; border-color: #fca5a5; }
+.a-video-thumb {
+  width: 34px; height: 34px; flex: 0 0 34px; border-radius: 6px;
+  object-fit: cover; background: #eef2f5;
+}

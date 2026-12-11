@@ -1136,12 +1136,13 @@
         paintGallery();
 
         // ---- 视频 ----
-        var videos = (data.videos || []).map(function (v) { return { title: v.title || '', url: v.url }; });
+        var videos = (data.videos || []).map(function (v) { return { title: v.title || '', url: v.url, cover: v.cover || '' }; });
         function paintVideos() {
           root.querySelector('#fVideoList').innerHTML = videos.length
             ? videos.map(function (v, i) {
                 return '<div class="a-video-item">'
                   + '<span class="a-video-idx">' + (i + 1) + '</span>'
+                  + (v.cover ? '<img class="a-video-thumb" src="/' + esc(v.cover) + '" alt="">' : '')
                   + '<span class="a-video-title">' + esc(v.title || '（无标题）') + '</span>'
                   + '<span class="a-video-url" title="' + esc(v.url) + '">' + esc(v.url) + '</span>'
                   + '<button type="button" class="a-video-rm" data-vrm="' + i + '">删除</button>'
@@ -1153,13 +1154,37 @@
           });
         }
         paintVideos();
-        root.querySelector('#fVideoAdd').addEventListener('click', function () {
+        root.querySelector('#fVideoAdd').addEventListener('click', async function () {
           var urlInput = root.querySelector('#fVideoUrl');
           var titleInput = root.querySelector('#fVideoTitle');
+          var btn = root.querySelector('#fVideoAdd');
           var url = urlInput.value.trim();
           if (!url) return toast('请先粘贴视频链接');
           if (!/^https?:\/\//i.test(url)) return toast('链接要以 http:// 或 https:// 开头');
-          videos.push({ title: titleInput.value.trim(), url: url });
+
+          var title = titleInput.value.trim();
+          var cover = '';
+
+          // TikTok：让服务器代取标题和封面（服务器在境外，国内不用翻墙）
+          if (/tiktok\.com/i.test(url)) {
+            btn.disabled = true;
+            btn.textContent = '抓取中…';
+            try {
+              var meta = await API.get('/admin/media/tiktok-meta?url=' + encodeURIComponent(url));
+              if (meta) {
+                if (!title && meta.title) title = meta.title;
+                if (meta.cover) cover = meta.cover;
+                if (meta.note) toast(meta.note);
+              }
+            } catch (e) {
+              toast('自动抓取失败，可手动填标题');
+            } finally {
+              btn.disabled = false;
+              btn.textContent = '添加视频';
+            }
+          }
+
+          videos.push({ title: title, url: url, cover: cover });
           urlInput.value = '';
           titleInput.value = '';
           paintVideos();
