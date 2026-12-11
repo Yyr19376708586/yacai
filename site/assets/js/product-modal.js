@@ -53,7 +53,7 @@
   function videoInfo(url) {
     var u = String(url || '');
     var m = u.match(/tiktok\.com\/.*\/(?:video|photo)\/(\d{8,})/i);
-    if (m) return { kind: 'tiktok', id: m[1], embed: 'https://www.tiktok.com/embed/v2/' + m[1] };
+    if (m) return { kind: 'tiktok', id: m[1], embed: 'https://www.tiktok.com/player/v1/' + m[1] + '?autoplay=1&muted=1&loop=0&music_info=0&description=0&rel=0' };
     if (/douyin\.com\/video\/\d+/i.test(u)) return { kind: 'douyin', embed: '' };
     return { kind: 'other', embed: '' };
   }
@@ -61,7 +61,8 @@
   function videoCard(v) {
     var info = videoInfo(v.url);
     var title = (isEn() && v.title_en) ? v.title_en : (v.title || '');
-    var cover = v.cover ? '<img class="pm-video-cover" src="/' + esc(v.cover) + '" alt="">' : '';
+    var coverSrc = v.cover || v.product_cover || '';
+    var cover = coverSrc ? '<img class="pm-video-cover" src="/' + esc(coverSrc) + '" alt="">' : '';
     var label = info.kind === 'tiktok' ? 'TikTok' : (info.kind === 'douyin' ? '抖音' : t('视频', 'Video'));
     return '<div class="pm-video" data-vurl="' + esc(v.url) + '" data-vembed="' + esc(info.embed) + '">'
       + '<div class="pm-video-inner">'
@@ -181,8 +182,13 @@
     if (p.videos && p.videos.length) {
       var vWrap = document.createElement('div');
       vWrap.className = 'pm-videos';
+      var vList = p.videos.map(function (v) {
+        var o = { title: v.title, title_en: v.title_en, url: v.url, cover: v.cover };
+        if (!o.cover) o.product_cover = p.cover;
+        return o;
+      });
       vWrap.innerHTML = '<h4 class="pm-videos-title">' + t('实拍视频', 'Videos') + '</h4>'
-        + '<div class="pm-video-grid">' + p.videos.map(videoCard).join('') + '</div>';
+        + '<div class="pm-video-grid">' + vList.map(videoCard).join('') + '</div>';
       el.intro.parentNode.insertBefore(vWrap, el.intro.nextSibling);
       bindVideoCards(vWrap);
     }

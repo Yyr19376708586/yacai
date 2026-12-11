@@ -111,7 +111,7 @@ router.get('/videos', wrap(async function (req, res) {
 
   const list = await db.query(
     `SELECT v.id, v.product_id, v.platform, v.title, v.title_en, v.url, v.cover,
-            p.title AS product_title
+            p.title AS product_title, p.cover AS product_cover
        FROM videos v LEFT JOIN products p ON p.id = v.product_id
       WHERE ${where.join(' AND ')}
       ORDER BY v.sort ASC, v.id DESC LIMIT ?`,

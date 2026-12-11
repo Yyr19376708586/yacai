@@ -1142,15 +1142,41 @@
             ? videos.map(function (v, i) {
                 return '<div class="a-video-item">'
                   + '<span class="a-video-idx">' + (i + 1) + '</span>'
-                  + (v.cover ? '<img class="a-video-thumb" src="/' + esc(v.cover) + '" alt="">' : '')
+                  + '<button type="button" class="a-video-cover" data-vcover="' + i + '" title="点击更换封面">'
+                  +   (v.cover ? '<img src="/' + esc(v.cover) + '" alt="">' : '<span>+封面</span>')
+                  + '</button>'
                   + '<span class="a-video-title">' + esc(v.title || '（无标题）') + '</span>'
                   + '<span class="a-video-url" title="' + esc(v.url) + '">' + esc(v.url) + '</span>'
+                  + '<button type="button" class="a-video-btn" data-vpreview="' + i + '">预览</button>'
                   + '<button type="button" class="a-video-rm" data-vrm="' + i + '">删除</button>'
                   + '</div>';
               }).join('')
             : '<div class="a-empty" style="padding:12px 0;font-size:12px;">还没有视频，粘贴链接后点「添加视频」</div>';
+
           root.querySelectorAll('[data-vrm]').forEach(function (b) {
             b.addEventListener('click', function () { videos.splice(Number(b.dataset.vrm), 1); paintVideos(); });
+          });
+          root.querySelectorAll('[data-vcover]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              var idx = Number(b.dataset.vcover);
+              pickMedia('选择视频封面', function (path) { videos[idx].cover = path; paintVideos(); });
+            });
+          });
+          root.querySelectorAll('[data-vpreview]').forEach(function (b) {
+            b.addEventListener('click', function () { previewVideo(videos[Number(b.dataset.vpreview)]); });
+          });
+        }
+        function previewVideo(v) {
+          var m = String(v.url).match(/tiktok\.com\/.*\/(?:video|photo)\/(\d{8,})/i);
+          var embed = m ? 'https://www.tiktok.com/player/v1/' + m[1] + '?autoplay=1&muted=1&loop=0&music_info=0&description=0&rel=0' : '';
+          openModal({
+            title: v.title || '视频预览',
+            width: 420,
+            body: embed
+              ? '<div class="a-video-preview"><iframe src="' + embed + '" allow="encrypted-media; fullscreen" frameborder="0" allowfullscreen></iframe></div>'
+                + '<p style="margin:10px 0 0;font-size:12px;color:#6b7280;text-align:center;">需要能访问 TikTok 的网络环境</p>'
+              : '<p style="margin:0;font-size:13px;color:#6b7280;">这个链接无法内嵌预览，<a href="' + esc(v.url) + '" target="_blank" rel="noopener">点此打开原视频</a></p>',
+            foot: '<a class="a-btn" href="' + esc(v.url) + '" target="_blank" rel="noopener">在 TikTok 打开</a><button class="a-btn a-btn-primary" data-close>关闭</button>'
           });
         }
         paintVideos();
@@ -1172,6 +1198,7 @@
             try {
               var meta = await API.get('/admin/media/tiktok-meta?url=' + encodeURIComponent(url));
               if (meta) {
+                if (meta.url) url = meta.url;          // 短链解析成真实地址
                 if (!title && meta.title) title = meta.title;
                 if (meta.cover) cover = meta.cover;
                 if (meta.note) toast(meta.note);

@@ -20,7 +20,7 @@
   function videoInfo(url) {
     var u = String(url || '');
     var m = u.match(/tiktok\.com\/.*\/(?:video|photo)\/(\d{8,})/i);
-    if (m) return { kind: 'tiktok', embed: 'https://www.tiktok.com/embed/v2/' + m[1] };
+    if (m) return { kind: 'tiktok', embed: 'https://www.tiktok.com/player/v1/' + m[1] + '?autoplay=1&muted=1&loop=0&music_info=0&description=0&rel=0' };
     if (/douyin\.com\/video\/\d+/i.test(u)) return { kind: 'douyin', embed: '' };
     return { kind: 'other', embed: '' };
   }
@@ -29,8 +29,9 @@
     var info = videoInfo(v.url);
     var title = (isEn() && v.title_en) ? v.title_en : (v.title || '');
     var label = info.kind === 'tiktok' ? 'TikTok' : (info.kind === 'douyin' ? '抖音' : 'Video');
-    var cover = v.cover
-      ? '<img class="pm-video-cover" src="/' + esc(v.cover) + '" alt="">'
+    var coverSrc = v.cover || v.product_cover || '';
+    var cover = coverSrc
+      ? '<img class="pm-video-cover" src="/' + esc(coverSrc) + '" alt="">'
       : '';
     var sub = v.product_title ? '<span class="media-video-product">' + esc(v.product_title) + '</span>' : '';
     return '<div class="pm-video media-video" data-vurl="' + esc(v.url) + '" data-vembed="' + esc(info.embed) + '">'

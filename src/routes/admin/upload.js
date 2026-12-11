@@ -24,9 +24,21 @@ const ALLOWED = {
 
 /* ---- TikTok 元信息：用境外服务器代取标题与封面（国内无需翻墙）---- */
 router.get('/media/tiktok-meta', requireWrite, wrap(async function (req, res) {
-  const url = String(req.query.url || '').trim();
-  if (!/^https?:\/\/(www\.)?tiktok\.com\//i.test(url)) {
+  let url = String(req.query.url || '').trim();
+  if (!/^https?:\/\/([a-z0-9-]+\.)?tiktok\.com\//i.test(url)) {
     return fail(res, '只支持 TikTok 链接');
+  }
+
+  // 短链（vt.tiktok.com / vm.tiktok.com）或非帖子地址：跟随跳转拿到真实地址
+  if (!/tiktok\.com\/.*\/(video|photo)\/\d+/i.test(url)) {
+    try {
+      const rr = await fetch(url, {
+        redirect: 'follow',
+        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36' },
+        signal: AbortSignal.timeout(12000)
+      });
+      if (rr.url && /tiktok\.com\/.*\/(video|photo)\/\d+/i.test(rr.url)) url = rr.url.split('?')[0];
+    } catch (e) { /* 解析失败就用原链接 */ }
   }
 
   let oe = null;
@@ -41,8 +53,7 @@ router.get('/media/tiktok-meta', requireWrite, wrap(async function (req, res) {
   }
 
   if (!oe) {
-    // 图文帖 oEmbed 目前不支持，返回空，让前端手动填
-    return ok(res, { title: '', cover: '', author: '', note: '这条是图文帖，TikTok 不提供标题和封面，请手动填写' });
+    return ok(res, { url, title: '', cover: '', author: '', note: 'TikTok 没返回标题和封面，请手动填写' });
   }
 
   const author = String(oe.author_name || '').trim();
@@ -73,7 +84,7 @@ router.get('/media/tiktok-meta', requireWrite, wrap(async function (req, res) {
     } catch (e) { /* 封面失败不影响主流程 */ }
   }
 
-  ok(res, { title, cover: coverPath, author });
+  ok(res, { url, title, cover: coverPath, author });
 }));
 
 router.post('/media/upload', requireWrite, wrap(async function (req, res) {  const b = req.body || {};
