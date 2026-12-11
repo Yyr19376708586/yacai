@@ -1167,17 +1167,8 @@
           });
         }
         function previewVideo(v) {
-          var m = String(v.url).match(/tiktok\.com\/.*\/(?:video|photo)\/(\d{8,})/i);
-          var embed = m ? 'https://www.tiktok.com/player/v1/' + m[1] + '?autoplay=1&muted=1&loop=0&music_info=0&description=0&rel=0' : '';
-          openModal({
-            title: v.title || '视频预览',
-            width: 420,
-            body: embed
-              ? '<div class="a-video-preview"><iframe src="' + embed + '" allow="encrypted-media; fullscreen" frameborder="0" allowfullscreen></iframe></div>'
-                + '<p style="margin:10px 0 0;font-size:12px;color:#6b7280;text-align:center;">需要能访问 TikTok 的网络环境</p>'
-              : '<p style="margin:0;font-size:13px;color:#6b7280;">这个链接无法内嵌预览，<a href="' + esc(v.url) + '" target="_blank" rel="noopener">点此打开原视频</a></p>',
-            foot: '<a class="a-btn" href="' + esc(v.url) + '" target="_blank" rel="noopener">在 TikTok 打开</a><button class="a-btn a-btn-primary" data-close>关闭</button>'
-          });
+          // 方案 A：直接在新标签打开原视频，不做嵌入式预览
+          window.open(v.url, '_blank', 'noopener');
         }
         paintVideos();
         root.querySelector('#fVideoAdd').addEventListener('click', async function () {

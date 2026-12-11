@@ -42,44 +42,32 @@
     document.body.appendChild(s);
   }
 
-  function renderTikTokEmbed(container, url, id) {
-    container.classList.add('is-playing');
-    container.innerHTML = '<div class="pm-video-frame">'
-      + '<iframe src="https://www.tiktok.com/player/v1/' + id + '?autoplay=1&muted=1&loop=0&music_info=0&description=0&rel=0"'
-      + ' allow="encrypted-media; fullscreen; picture-in-picture" frameborder="0" allowfullscreen loading="lazy"></iframe>'
-      + '</div>'
-      + '<a class="pm-video-open" href="' + esc(url) + '" target="_blank" rel="noopener">打不开？在 TikTok 观看</a>';
-  }
-
   function card(v) {
     var info = videoInfo(v.url);
     var title = (isEn() && v.title_en) ? v.title_en : (v.title || '');
     var label = info.kind === 'tiktok' ? 'TikTok' : (info.kind === 'douyin' ? '抖音' : 'Video');
     var coverSrc = v.cover || v.product_cover || '';
-    var cover = coverSrc
-      ? '<img class="pm-video-cover" src="/' + esc(coverSrc) + '" alt="">'
-      : '';
+    var inner = coverSrc
+      ? '<img class="pm-video-cover" src="/' + esc(coverSrc) + '" alt="' + esc(title) + '" loading="lazy">'
+      : '<span class="pm-video-fallback"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
     var sub = v.product_title ? '<span class="media-video-product">' + esc(v.product_title) + '</span>' : '';
-
-    return '<div class="pm-video media-video" data-vurl="' + esc(v.url) + '" data-vid="' + esc(info.id) + '">'
-      + '<div class="pm-video-inner">'
-      + cover
-      + '<span class="pm-video-play" aria-hidden="true">▶</span>'
+    return '<a class="pm-video media-video" href="' + esc(v.url) + '" target="_blank" rel="noopener"'
+      + ' title="' + (title ? esc(title) : '在 TikTok 观看') + '">'
+      + '<span class="pm-video-inner">'
+      + inner
+      + '<span class="pm-video-shade"></span>'
+      + '<span class="pm-video-play" aria-hidden="true">'
+      +   '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>'
+      + '</span>'
       + '<span class="pm-video-badge">' + label + '</span>'
-      + '</div>'
-      + '<div class="pm-video-title">' + (title ? esc(title) : '点击播放') + sub + '</div>'
-      + '</div>';
+      + '<span class="pm-video-arrow" aria-hidden="true">↗</span>'
+      + '</span>'
+      + '<span class="pm-video-title">' + (title ? esc(title) : '点击观看') + sub + '</span>'
+      + '</a>';
   }
 
   function bind() {
-    grid.querySelectorAll('.pm-video').forEach(function (el) {
-      el.addEventListener('click', function () {
-        if (el.classList.contains('is-playing')) return;
-        var id = el.dataset.vid;
-        if (!id) { window.open(el.dataset.vurl, '_blank', 'noopener'); return; }
-        renderTikTokEmbed(el, el.dataset.vurl, id);
-      });
-    });
+    // 方案 A：卡片本身就是 <a>，点击直接跳转，无需额外绑定
   }
 
   function render(list) {

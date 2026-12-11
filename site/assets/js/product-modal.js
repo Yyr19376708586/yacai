@@ -75,39 +75,33 @@
     document.body.appendChild(s);
   }
 
-  function renderTikTokEmbed(container, url, id) {
-    container.classList.add('is-playing');
-    container.innerHTML = '<div class="pm-video-frame">'
-      + '<iframe src="https://www.tiktok.com/player/v1/' + id + '?autoplay=1&muted=1&loop=0&music_info=0&description=0&rel=0"'
-      + ' allow="encrypted-media; fullscreen; picture-in-picture" frameborder="0" allowfullscreen loading="lazy"></iframe>'
-      + '</div>'
-      + '<a class="pm-video-open" href="' + esc(url) + '" target="_blank" rel="noopener">打不开？在 TikTok 观看</a>';
-  }
-
   function videoCard(v) {
     var info = videoInfo(v.url);
     var title = (isEn() && v.title_en) ? v.title_en : (v.title || '');
     var coverSrc = v.cover || v.product_cover || '';
-    var cover = coverSrc ? '<img class="pm-video-cover" src="/' + esc(coverSrc) + '" alt="">' : '';
     var label = info.kind === 'tiktok' ? 'TikTok' : (info.kind === 'douyin' ? '抖音' : t('视频', 'Video'));
-    return '<div class="pm-video" data-vurl="' + esc(v.url) + '" data-vid="' + esc(info.id) + '">'
-      + '<div class="pm-video-inner">'
-      + cover
-      + '<span class="pm-video-play" aria-hidden="true">▶</span>'
+    var inner = coverSrc
+      ? '<img class="pm-video-cover" src="/' + esc(coverSrc) + '" alt="' + esc(title) + '" loading="lazy">'
+      : '<span class="pm-video-fallback"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+    return '<a class="pm-video" href="' + esc(v.url) + '" target="_blank" rel="noopener"'
+      + ' title="' + (title ? esc(title) : t('在 TikTok 观看', 'Watch on TikTok')) + '">'
+      + '<span class="pm-video-inner">'
+      + inner
+      + '<span class="pm-video-shade"></span>'
+      + '<span class="pm-video-play" aria-hidden="true">'
+      +   '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>'
+      + '</span>'
       + '<span class="pm-video-badge">' + label + '</span>'
-      + '</div>'
-      + '<div class="pm-video-title">' + (title ? esc(title) : t('点击播放', 'Tap to play')) + '</div>'
-      + '</div>';
+      + '<span class="pm-video-arrow" aria-hidden="true">↗</span>'
+      + '</span>'
+      + '<span class="pm-video-title">' + (title ? esc(title) : t('点击观看', 'Tap to watch')) + '</span>'
+      + '</a>';
   }
 
   function bindVideoCards(scope) {
+    // 方案 A：点击直接在新标签打开原视频，不做嵌入
     scope.querySelectorAll('.pm-video').forEach(function (card) {
-      card.addEventListener('click', function () {
-        if (card.classList.contains('is-playing')) return;
-        var id = card.dataset.vid;
-        if (!id) { window.open(card.dataset.vurl, '_blank', 'noopener'); return; }
-        renderTikTokEmbed(card, card.dataset.vurl, id);
-      });
+      card.addEventListener('click', function () { /* 交给 <a> 默认行为 */ });
     });
   }
 
