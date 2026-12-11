@@ -524,3 +524,9 @@
   background: #000; border-radius: 12px; display: block;
 }
 .media-grid .pm-video-player { aspect-ratio: 9 / 16; }
+/* 视频播放兜底链接 */
+.pm-video-open {
+  display: block; margin-top: 6px; font-size: 11.5px; color: #6b7280;
+  text-decoration: underline; text-align: center;
+}
+.pm-video-open:hover { color: #2f7f39; }

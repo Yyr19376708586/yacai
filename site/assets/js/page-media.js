@@ -44,17 +44,11 @@
 
   function renderTikTokEmbed(container, url, id) {
     container.classList.add('is-playing');
-    container.innerHTML = '<blockquote class="tiktok-embed" cite="' + esc(url) + '" data-video-id="' + id + '"'
-      + ' style="max-width:325px;min-width:288px;margin:0;">'
-      + '<section><a target="_blank" rel="noopener" href="' + esc(url) + '">在 TikTok 观看</a></section>'
-      + '</blockquote>';
-    ensureTikTokEmbed(function () {
-      try {
-        if (window.tiktokEmbed && window.tiktokEmbed.lib && window.tiktokEmbed.lib.render) {
-          window.tiktokEmbed.lib.render();
-        }
-      } catch (e) {}
-    });
+    container.innerHTML = '<div class="pm-video-frame">'
+      + '<iframe src="https://www.tiktok.com/player/v1/' + id + '?autoplay=1&muted=1&loop=0&music_info=0&description=0&rel=0"'
+      + ' allow="encrypted-media; fullscreen; picture-in-picture" frameborder="0" allowfullscreen loading="lazy"></iframe>'
+      + '</div>'
+      + '<a class="pm-video-open" href="' + esc(url) + '" target="_blank" rel="noopener">打不开？在 TikTok 观看</a>';
   }
 
   function card(v) {
@@ -66,14 +60,6 @@
       ? '<img class="pm-video-cover" src="/' + esc(coverSrc) + '" alt="">'
       : '';
     var sub = v.product_title ? '<span class="media-video-product">' + esc(v.product_title) + '</span>' : '';
-
-    if (v.file) {
-      return '<div class="pm-video media-video pm-video-local">'
-        + '<video class="pm-video-player" src="/' + esc(v.file) + '" controls playsinline preload="metadata"'
-        + (coverSrc ? ' poster="/' + esc(coverSrc) + '"' : '') + '></video>'
-        + '<div class="pm-video-title">' + (title ? esc(title) : '实拍视频') + sub + '</div>'
-        + '</div>';
-    }
 
     return '<div class="pm-video media-video" data-vurl="' + esc(v.url) + '" data-vid="' + esc(info.id) + '">'
       + '<div class="pm-video-inner">'
@@ -87,8 +73,8 @@
 
   function bind() {
     grid.querySelectorAll('.pm-video').forEach(function (el) {
-      if (el.classList.contains('pm-video-local')) return;
       el.addEventListener('click', function () {
+        if (el.classList.contains('is-playing')) return;
         var id = el.dataset.vid;
         if (!id) { window.open(el.dataset.vurl, '_blank', 'noopener'); return; }
         renderTikTokEmbed(el, el.dataset.vurl, id);

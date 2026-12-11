@@ -77,17 +77,11 @@
 
   function renderTikTokEmbed(container, url, id) {
     container.classList.add('is-playing');
-    container.innerHTML = '<blockquote class="tiktok-embed" cite="' + esc(url) + '" data-video-id="' + id + '"'
-      + ' style="max-width:325px;min-width:288px;margin:0;">'
-      + '<section><a target="_blank" rel="noopener" href="' + esc(url) + '">在 TikTok 观看</a></section>'
-      + '</blockquote>';
-    ensureTikTokEmbed(function () {
-      try {
-        if (window.tiktokEmbed && window.tiktokEmbed.lib && window.tiktokEmbed.lib.render) {
-          window.tiktokEmbed.lib.render();
-        }
-      } catch (e) {}
-    });
+    container.innerHTML = '<div class="pm-video-frame">'
+      + '<iframe src="https://www.tiktok.com/player/v1/' + id + '?autoplay=1&muted=1&loop=0&music_info=0&description=0&rel=0"'
+      + ' allow="encrypted-media; fullscreen; picture-in-picture" frameborder="0" allowfullscreen loading="lazy"></iframe>'
+      + '</div>'
+      + '<a class="pm-video-open" href="' + esc(url) + '" target="_blank" rel="noopener">打不开？在 TikTok 观看</a>';
   }
 
   function videoCard(v) {
@@ -96,16 +90,6 @@
     var coverSrc = v.cover || v.product_cover || '';
     var cover = coverSrc ? '<img class="pm-video-cover" src="/' + esc(coverSrc) + '" alt="">' : '';
     var label = info.kind === 'tiktok' ? 'TikTok' : (info.kind === 'douyin' ? '抖音' : t('视频', 'Video'));
-
-    // 本站视频文件：直接 HTML5 播放，不依赖 TikTok
-    if (v.file) {
-      return '<div class="pm-video pm-video-local">'
-        + '<video class="pm-video-player" src="/' + esc(v.file) + '" controls playsinline preload="metadata"'
-        + (coverSrc ? ' poster="/' + esc(coverSrc) + '"' : '') + '></video>'
-        + '<div class="pm-video-title">' + (title ? esc(title) : t('实拍视频', 'Video')) + '</div>'
-        + '</div>';
-    }
-
     return '<div class="pm-video" data-vurl="' + esc(v.url) + '" data-vid="' + esc(info.id) + '">'
       + '<div class="pm-video-inner">'
       + cover
@@ -118,8 +102,8 @@
 
   function bindVideoCards(scope) {
     scope.querySelectorAll('.pm-video').forEach(function (card) {
-      if (card.classList.contains('pm-video-local')) return;
       card.addEventListener('click', function () {
+        if (card.classList.contains('is-playing')) return;
         var id = card.dataset.vid;
         if (!id) { window.open(card.dataset.vurl, '_blank', 'noopener'); return; }
         renderTikTokEmbed(card, card.dataset.vurl, id);

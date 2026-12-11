@@ -19,8 +19,7 @@ const ALLOWED = {
   'image/png': '.png',
   'image/jpeg': '.jpg',
   'image/webp': '.webp',
-  'image/gif': '.gif',
-  'video/mp4': '.mp4'
+  'image/gif': '.gif'
 };
 
 /* ---- TikTok 元信息：用境外服务器代取标题与封面（国内无需翻墙）---- */
@@ -98,8 +97,7 @@ router.post('/media/upload', requireWrite, wrap(async function (req, res) {  con
   if (!ALLOWED[mime]) return fail(res, '只支持 PNG / JPG / WebP / GIF');
 
   const buf = Buffer.from(m[2], 'base64');
-  const maxSize = mime === 'video/mp4' ? 6 * 1024 * 1024 : env.upload.maxSize;
-  if (buf.length > maxSize) return fail(res, mime === 'video/mp4' ? '视频超过 6MB，请压缩后再传' : '文件超过 5MB');
+  if (buf.length > env.upload.maxSize) return fail(res, '文件超过 5MB');
 
   if (!fs.existsSync(env.upload.dir)) fs.mkdirSync(env.upload.dir, { recursive: true });
 
