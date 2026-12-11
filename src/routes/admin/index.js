@@ -14,5 +14,6 @@ router.use('/stats', require('./stats'));
 router.use('/logs', require('./logs'));
 router.use('/db', require('./db'));
 router.use(require('./upload'));
+router.use('/tiktok', require('./tiktok'));
 
 module.exports = router;

@@ -1697,3 +1697,29 @@ input[type="text"]:focus, input[type="password"]:focus, textarea:focus, select:f
   flex: 0 0 auto; font-size: 11px; color: #047857; background: #d1fae5;
   border-radius: 5px; padding: 2px 6px;
 }
+/* ================= TikTok 发布页 ================= */
+.a-tk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 8px; }
+.a-tk-card { background: #f8fafc; border: 1px solid var(--a-line); border-radius: 12px; padding: 14px 16px; }
+.a-tk-label { font-size: 12px; color: #64748b; margin-bottom: 6px; }
+.a-tk-value { font-size: 14px; font-weight: 600; color: #0f172a; }
+.a-tk-value.ok { color: #15803d; }
+.a-tk-value.no { color: #b91c1c; }
+.a-tk-section { border-top: 1px dashed var(--a-line); margin-top: 18px; padding-top: 16px; }
+.a-tk-section h3 { margin: 0 0 6px; font-size: 14px; }
+.a-tk-desc { margin: 0 0 12px; font-size: 12.5px; color: #64748b; line-height: 1.7; }
+.a-tk-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.a-tk-drop {
+  border: 2px dashed #cbd5e1; border-radius: 14px; padding: 30px 20px;
+  text-align: center; cursor: pointer; background: #fbfdff;
+  transition: border-color .2s, background .2s;
+}
+.a-tk-drop:hover { border-color: #22c55e; background: #f0fdf4; }
+.a-tk-drop-ico {
+  width: 48px; height: 48px; margin: 0 auto 10px; border-radius: 50%;
+  background: #dcfce7; color: #15803d; font-size: 18px;
+  display: flex; align-items: center; justify-content: center;
+}
+.a-tk-progress { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.a-tk-bar { flex: 1; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+.a-tk-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #4cbb5b, #2f7f39); transition: width .2s; }
+#tkPct { font-size: 12px; color: #475569; min-width: 48px; text-align: right; }
