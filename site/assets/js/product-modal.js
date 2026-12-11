@@ -49,6 +49,40 @@
   function unitName() { return isEn() ? 't' : '吨'; }
   function maxQty() { return LIMIT[region]; }
 
+  /* ---------- 视频：识别平台 + 生成卡片 ---------- */
+  function videoInfo(url) {
+    var u = String(url || '');
+    var m = u.match(/tiktok\.com\/.*\/video\/(\d{8,})/i);
+    if (m) return { kind: 'tiktok', id: m[1], embed: 'https://www.tiktok.com/embed/v2/' + m[1] };
+    if (/douyin\.com\/video\/\d+/i.test(u)) return { kind: 'douyin', embed: '' };
+    return { kind: 'other', embed: '' };
+  }
+
+  function videoCard(v) {
+    var info = videoInfo(v.url);
+    var title = (isEn() && v.title_en) ? v.title_en : (v.title || '');
+    var cover = v.cover ? '<img class="pm-video-cover" src="/' + esc(v.cover) + '" alt="">' : '';
+    var label = info.kind === 'tiktok' ? 'TikTok' : (info.kind === 'douyin' ? '抖音' : t('视频', 'Video'));
+    return '<div class="pm-video" data-vurl="' + esc(v.url) + '" data-vembed="' + esc(info.embed) + '">'
+      + '<div class="pm-video-inner">'
+      + cover
+      + '<span class="pm-video-play" aria-hidden="true">▶</span>'
+      + '<span class="pm-video-badge">' + label + '</span>'
+      + '</div>'
+      + '<div class="pm-video-title">' + (title ? esc(title) : t('点击播放', 'Tap to play')) + '</div>'
+      + '</div>';
+  }
+
+  function bindVideoCards(scope) {
+    scope.querySelectorAll('.pm-video').forEach(function (card) {
+      card.addEventListener('click', function () {
+        var embed = card.dataset.vembed;
+        if (!embed) { window.open(card.dataset.vurl, '_blank', 'noopener'); return; }
+        card.innerHTML = '<div class="pm-video-frame"><iframe src="' + embed + '" allow="encrypted-media; fullscreen" frameborder="0" allowfullscreen></iframe></div>';
+      });
+    });
+  }
+
   function clampQty(v) {
     v = Math.round(v / 25) * 25;
     if (isNaN(v) || v < 25) v = 25;
@@ -140,6 +174,18 @@
     });
 
     el.intro.innerHTML = p.detail || '<p>' + esc(p.summary || '') + '</p>';
+
+    // 商品视频
+    var oldVideos = modal.querySelector('.pm-videos');
+    if (oldVideos) oldVideos.remove();
+    if (p.videos && p.videos.length) {
+      var vWrap = document.createElement('div');
+      vWrap.className = 'pm-videos';
+      vWrap.innerHTML = '<h4 class="pm-videos-title">' + t('实拍视频', 'Videos') + '</h4>'
+        + '<div class="pm-video-grid">' + p.videos.map(videoCard).join('') + '</div>';
+      el.intro.parentNode.insertBefore(vWrap, el.intro.nextSibling);
+      bindVideoCards(vWrap);
+    }
 
     var specs = [
       [t('分类', 'Category'), p.category || '—'],

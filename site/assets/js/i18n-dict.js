@@ -2,7 +2,7 @@
 window.I18N_DICT = {
 
   /* ---------- 通用 ---------- */
-  '上海上雅塑料高分子材料有限公司': 'Shanghai Yacai Polymer Materials Co., Ltd.',
+  '东莞雅彩（上雅塑料）': 'Dongguan Yacai (Shangya Plastics)',
   '网站首页': 'Home',
   '关于我们': 'About Us',
   '产品展示': 'Products',
@@ -24,22 +24,22 @@ window.I18N_DICT = {
   '电话：021-59214896/7/8': 'Tel: 021-59214896/7/8',
   '邮箱：info@yacai.cc': 'Email: info@yacai.cc',
   '地址：上海市青浦区': 'Address: Qingpu District, Shanghai',
-  '© 2026 上海上雅塑料高分子材料有限公司 版权所有　沪ICP备00000000号': '© 2026 Shanghai Yacai Polymer Materials Co., Ltd. All rights reserved.  ICP No. 00000000',
-  '© 2026 上海上雅塑料高分子材料有限公司': '© 2026 Shanghai Yacai Polymer Materials Co., Ltd.',
+  '© 2026 东莞雅彩（上雅塑料） 版权所有　沪ICP备00000000号': '© 2026 Dongguan Yacai (Shangya Plastics) All rights reserved.  ICP No. 00000000',
+  '© 2026 东莞雅彩（上雅塑料）': '© 2026 Dongguan Yacai (Shangya Plastics)',
   '返回首页': 'Back to Home',
   '页面不存在': 'Page Not Found',
   '你访问的页面可能已被移动或删除。': 'The page you are looking for may have been moved or deleted.',
 
   /* ---------- 页面标题 ---------- */
-  '首页 · 上海上雅塑料高分子材料有限公司': 'Home · Shanghai Yacai Polymer Materials Co., Ltd.',
-  '关于我们 · 上海上雅塑料高分子材料有限公司': 'About Us · Shanghai Yacai Polymer Materials Co., Ltd.',
-  '产品展示 · 上海上雅塑料高分子材料有限公司': 'Products · Shanghai Yacai Polymer Materials Co., Ltd.',
-  '工程案例 · 上海上雅塑料高分子材料有限公司': 'Projects · Shanghai Yacai Polymer Materials Co., Ltd.',
-  '新闻资讯 · 上海上雅塑料高分子材料有限公司': 'News · Shanghai Yacai Polymer Materials Co., Ltd.',
-  '在线预约 · 上海上雅塑料高分子材料有限公司': 'Appointment · Shanghai Yacai Polymer Materials Co., Ltd.',
-  '联系我们 · 上海上雅塑料高分子材料有限公司': 'Contact Us · Shanghai Yacai Polymer Materials Co., Ltd.',
-  '登录 / 注册 · 上海上雅塑料高分子材料有限公司': 'Sign In / Sign Up · Shanghai Yacai Polymer Materials Co., Ltd.',
-  '页面不存在 · 上海上雅塑料高分子材料有限公司': 'Page Not Found · Shanghai Yacai Polymer Materials Co., Ltd.',
+  '首页 · 东莞雅彩（上雅塑料）': 'Home · Dongguan Yacai (Shangya Plastics)',
+  '关于我们 · 东莞雅彩（上雅塑料）': 'About Us · Dongguan Yacai (Shangya Plastics)',
+  '产品展示 · 东莞雅彩（上雅塑料）': 'Products · Dongguan Yacai (Shangya Plastics)',
+  '工程案例 · 东莞雅彩（上雅塑料）': 'Projects · Dongguan Yacai (Shangya Plastics)',
+  '新闻资讯 · 东莞雅彩（上雅塑料）': 'News · Dongguan Yacai (Shangya Plastics)',
+  '在线预约 · 东莞雅彩（上雅塑料）': 'Appointment · Dongguan Yacai (Shangya Plastics)',
+  '联系我们 · 东莞雅彩（上雅塑料）': 'Contact Us · Dongguan Yacai (Shangya Plastics)',
+  '登录 / 注册 · 东莞雅彩（上雅塑料）': 'Sign In / Sign Up · Dongguan Yacai (Shangya Plastics)',
+  '页面不存在 · 东莞雅彩（上雅塑料）': 'Page Not Found · Dongguan Yacai (Shangya Plastics)',
 
   /* ---------- 首页 ---------- */
   '填充母粒 / 白色母粒 / 功能母粒': 'Filler / White / Functional Masterbatch',
@@ -70,7 +70,7 @@ window.I18N_DICT = {
   '某防水集团年采购 2000 吨，连续三年稳定供货': 'A Waterproof Group Buys 2,000 Tons Annually for Three Years',
 
   /* ---------- 关于我们 ---------- */
-  '上海上雅塑料高分子材料有限公司成立于 2003 年，专注塑料填充母粒、白色母粒及功能母粒的研发、生产与销售。公司拥有 2 万平方米生产基地、12 条双螺杆挤出生产线，年产能 5 万吨。': 'Founded in 2003, Shanghai Yacai Polymer Materials Co., Ltd. focuses on the R&D, production and sales of plastic filler masterbatch, white masterbatch and functional masterbatch. The company owns a 20,000 m² plant with 12 twin-screw extrusion lines and an annual capacity of 50,000 tons.',
+  '东莞雅彩（上雅塑料）成立于 2003 年，专注塑料填充母粒、白色母粒及功能母粒的研发、生产与销售。公司拥有 2 万平方米生产基地、12 条双螺杆挤出生产线，年产能 5 万吨。': 'Founded in 2003, Dongguan Yacai (Shangya Plastics) focuses on the R&D, production and sales of plastic filler masterbatch, white masterbatch and functional masterbatch. The company owns a 20,000 m² plant with 12 twin-screw extrusion lines and an annual capacity of 50,000 tons.',
   '产品广泛应用于防水卷材、管材、注塑、吹膜、拉丝、汽车配件、家电外壳等领域，服务客户 300 余家，出口东南亚、中东、欧洲、南美等 20 多个国家和地区。': 'Our products are widely used in waterproof membranes, pipes, injection molding, film blowing, drawing, auto parts and appliance housings. We serve more than 300 customers and export to over 20 countries and regions in Southeast Asia, the Middle East, Europe and South America.',
   '公司通过 ISO 9001 质量管理体系认证，产品符合 RoHS、REACH 要求，可按客户来样定制配色与性能指标。': 'The company is ISO 9001 certified and our products comply with RoHS and REACH. Customized colors and performance indicators are available based on customer samples.',
   '让每一克母粒都稳定可靠。': 'Every gram of masterbatch, consistently reliable.',
@@ -164,7 +164,7 @@ window.I18N_DICT = {
   '工作时间': 'Working Hours',
   '周一至周六 8:30 - 17:30': 'Mon - Sat, 8:30 - 17:30',
   '微信 / 公众号': 'WeChat / Official Account',
-  'yacai-service（微信）　上海上雅塑料（公众号）': 'yacai-service (WeChat)　Shanghai Yacai Plastics (Official Account)',
+  'yacai-service（微信）　上海上雅塑料（公众号）': 'yacai-service (WeChat)　Dongguan Yacai Plastics (Official Account)',
   '扫码关注公众号': 'Scan to follow our official account',
   '地图占位': 'Map Placeholder',
   '后续接入高德 / 百度地图静态图或 iframe': 'Amap / Baidu Map static image or iframe to be integrated',
@@ -283,7 +283,7 @@ window.I18N_DICT = {
   '山东塑编': 'Woven bags, Shandong',
   '东南亚出口': 'Export to Southeast Asia',
   '母粒,填充母粒,白色母粒,防水卷材母粒': 'masterbatch, filler masterbatch, white masterbatch, waterproof membrane masterbatch',
-  '上海上雅塑料高分子材料有限公司，专注塑料母粒研发与生产。': 'Shanghai Yacai Polymer Materials Co., Ltd. specializes in the R&D and production of plastic masterbatch.'
+  '东莞雅彩（上雅塑料），专注塑料母粒研发与生产。': 'Dongguan Yacai (Shangya Plastics) specializes in the R&D and production of plastic masterbatch.'
 ,
   /* ---------- 补充 ---------- */
   '/ 关于我们': ' / About Us',
@@ -351,7 +351,7 @@ window.I18N_DICT = {
     ,'第 1 张': 'Slide 1'
     ,'第 2 张': 'Slide 2'
     ,'第 3 张': 'Slide 3'
-    ,'上海上雅塑料高分子材料有限公司成立于 2008 年，总部位于': 'Shanghai Shangya Plastic Polymer Materials Co., Ltd. was founded in 2008 and is headquartered at'
+    ,'东莞雅彩（上雅塑料）成立于 2008 年，总部位于': 'Dongguan Yacai (Shangya Plastics) was founded in 2008 and is headquartered at'
     ,'，是一家专注塑料高分子材料及添加剂研发、生产的企业，主要产品包括填充母粒、白色母粒、彩色母粒与功能母粒。': ', focusing on R&D and production of polymer materials and additives. Our main products include filler masterbatch, white masterbatch, color masterbatch and functional masterbatch.'
     ,'产品应用于防水卷材、管材、注塑、吹膜、拉丝、汽车配件、家电外壳等领域，可根据客户来样定制配方与配色，并按批次留样追溯。': 'Products are used in waterproof membrane, pipe, injection molding, blown film, drawing, auto parts and appliance housings. We customize formulas and colors from customer samples and keep batch samples for traceability.'
     ,'公司经营范围覆盖研发、生产塑料高分子材料及添加剂、机械设备，通过 ISO 9001 质量管理体系认证，可提供 RoHS、REACH 等检测报告，配合客户完成来料验证。': 'Our business covers R&D and production of polymer materials, additives and machinery. We are ISO 9001 certified and can provide RoHS / REACH reports to support incoming material verification.'
@@ -362,7 +362,7 @@ window.I18N_DICT = {
     ,'18 年来，我们为防水、管材、注塑、包装等行业提供稳定的母粒配套，以下为部分长期合作案例。': 'For 18 years we have supplied stable masterbatch solutions to waterproofing, pipe, injection molding and packaging industries. Below are selected long-term projects.'
     ,'广东省东莞市清溪镇林中一街40号雅彩': 'No.40 Linzhong 1st Street, Qingxi Town, Dongguan, Guangdong, China (Yacai)'
     ,'母粒产品': 'Masterbatch Products'
-    ,'新闻详情 · 上海上雅塑料高分子材料有限公司': 'News Detail · Shanghai Shangya Plastic Polymer Materials Co., Ltd.'
+    ,'新闻详情 · 东莞雅彩（上雅塑料）': 'News Detail · Dongguan Yacai (Shangya Plastics)'
     ,'吨': 'ton'
     ,'其他号码': 'Other numbers'
     ,'微信公众号': 'WeChat Official Account'

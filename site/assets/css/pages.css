@@ -259,3 +259,49 @@ html[lang="en"] .lang-switch { margin-right: 6px; }
 
 /* 注册账号单一输入框占满整行 */
 .auth-phone-row input { flex: 1 1 auto; min-width: 0; }
+
+/* ================= 实拍视频页 ================= */
+.media-account {
+  display: flex; align-items: center; gap: 14px;
+  background: #fff; border: 1px solid var(--line); border-radius: 16px;
+  padding: 16px 18px; margin-bottom: 22px;
+}
+.media-account-avatar {
+  width: 46px; height: 46px; flex: 0 0 46px; border-radius: 50%;
+  background: linear-gradient(145deg, #2f7f39, #4cbb5b);
+  color: #fff; font-weight: 700; font-size: 19px;
+  display: flex; align-items: center; justify-content: center;
+}
+.media-account-main { flex: 1; min-width: 0; }
+.media-account-name { font-size: 15px; font-weight: 600; color: #1f2a24; }
+.media-account-desc { font-size: 12.5px; color: #8a9a90; margin-top: 2px; }
+.media-account-btn {
+  flex: 0 0 auto; height: 36px; padding: 0 18px; border-radius: 999px;
+  background: linear-gradient(135deg, #4cbb5b, #2f7f39); color: #fff;
+  display: inline-flex; align-items: center; font-size: 13px; text-decoration: none;
+  transition: transform .18s, box-shadow .18s;
+}
+.media-account-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 22px rgba(47,127,57,.28); }
+
+.media-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 14px;
+}
+.media-video .pm-video-title { display: flex; flex-direction: column; gap: 2px; }
+.media-video-product { font-size: 11px; color: #8a9a90; }
+.media-empty {
+  grid-column: 1 / -1; text-align: center; color: #8a9a90;
+  padding: 50px 20px; background: #fff; border: 1px dashed var(--line); border-radius: 14px;
+  font-size: 13.5px; line-height: 1.8;
+}
+/* 头部：品牌名变长后的适配 */
+.logo { flex: 0 0 auto; }
+.header-inner { gap: 18px; }
+.nav { gap: 18px; }
+@media (min-width: 1281px) {
+  .logo-text { max-width: 320px; font-size: 16.5px; }
+}
+@media (max-width: 1280px) and (min-width: 992px) {
+  .logo-text { max-width: 210px; font-size: 14.5px; }
+  .nav { gap: 14px; }
+  .nav a { font-size: 12.5px; }
+}

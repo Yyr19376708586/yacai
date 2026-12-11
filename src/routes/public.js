@@ -95,7 +95,29 @@ router.get('/products/:id', wrap(async function (req, res) {
     'SELECT path FROM product_images WHERE product_id = ? ORDER BY sort ASC, id ASC',
     [product.id]
   )).map(function (r) { return r.path; });
+  product.videos = await db.query(
+    'SELECT id, platform, title, title_en, url, cover FROM videos WHERE product_id = ? AND status = 1 ORDER BY sort ASC, id ASC',
+    [product.id]
+  );
   ok(res, product);
+}));
+
+/* ---------------- 视频（社媒墙 / 商品视频聚合） ---------------- */
+router.get('/videos', wrap(async function (req, res) {
+  const where = ['v.status = 1'];
+  const params = [];
+  if (req.query.product) { where.push('v.product_id = ?'); params.push(Number(req.query.product)); }
+  const limit = Math.min(Number(req.query.limit) || 60, 120);
+
+  const list = await db.query(
+    `SELECT v.id, v.product_id, v.platform, v.title, v.title_en, v.url, v.cover,
+            p.title AS product_title
+       FROM videos v LEFT JOIN products p ON p.id = v.product_id
+      WHERE ${where.join(' AND ')}
+      ORDER BY v.sort ASC, v.id DESC LIMIT ?`,
+    params.concat([limit])
+  );
+  ok(res, list);
 }));
 
 /* ---------------- 新闻 ---------------- */

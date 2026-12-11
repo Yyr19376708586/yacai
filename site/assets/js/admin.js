@@ -1090,6 +1090,12 @@
       + '<div style="display:flex;gap:8px;margin-top:8px;">'
       + '<div id="fImgCombo" style="flex:1;min-width:0;"></div>'
       + '<button type="button" class="a-btn" id="fImgAdd">添加图片</button></div></div>'
+      + '<div class="a-form-row"><label>视频 <span class="a-th-sub">粘贴 TikTok / 抖音链接，前台自动嵌入播放</span></label>'
+      + '<div id="fVideoList" class="a-video-list"></div>'
+      + '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">'
+      + '<input id="fVideoTitle" placeholder="标题（可选，如：母粒生产线实拍）" style="flex:1;min-width:140px;">'
+      + '<input id="fVideoUrl" placeholder="https://www.tiktok.com/@账号/video/7123..." style="flex:2;min-width:200px;">'
+      + '<button type="button" class="a-btn" id="fVideoAdd">添加视频</button></div></div>'
       + (isNew ? '' : '<div class="a-form-row"><label>订购直达链接 <span class="a-th-sub">按当前域名自动生成，部署后自动生效</span></label>'
           + '<div class="a-link-row">'
           + '<input id="fLink" readonly value="' + esc(productOrderLink(data.id)) + '">'
@@ -1129,6 +1135,36 @@
         }
         paintGallery();
 
+        // ---- 视频 ----
+        var videos = (data.videos || []).map(function (v) { return { title: v.title || '', url: v.url }; });
+        function paintVideos() {
+          root.querySelector('#fVideoList').innerHTML = videos.length
+            ? videos.map(function (v, i) {
+                return '<div class="a-video-item">'
+                  + '<span class="a-video-idx">' + (i + 1) + '</span>'
+                  + '<span class="a-video-title">' + esc(v.title || '（无标题）') + '</span>'
+                  + '<span class="a-video-url" title="' + esc(v.url) + '">' + esc(v.url) + '</span>'
+                  + '<button type="button" class="a-video-rm" data-vrm="' + i + '">删除</button>'
+                  + '</div>';
+              }).join('')
+            : '<div class="a-empty" style="padding:12px 0;font-size:12px;">还没有视频，粘贴链接后点「添加视频」</div>';
+          root.querySelectorAll('[data-vrm]').forEach(function (b) {
+            b.addEventListener('click', function () { videos.splice(Number(b.dataset.vrm), 1); paintVideos(); });
+          });
+        }
+        paintVideos();
+        root.querySelector('#fVideoAdd').addEventListener('click', function () {
+          var urlInput = root.querySelector('#fVideoUrl');
+          var titleInput = root.querySelector('#fVideoTitle');
+          var url = urlInput.value.trim();
+          if (!url) return toast('请先粘贴视频链接');
+          if (!/^https?:\/\//i.test(url)) return toast('链接要以 http:// 或 https:// 开头');
+          videos.push({ title: titleInput.value.trim(), url: url });
+          urlInput.value = '';
+          titleInput.value = '';
+          paintVideos();
+        });
+
         var coverCombo = mediaCombo(media, cover, function (path) {
           cover = path;
           root.querySelector('#fCoverImg').src = '/' + path;
@@ -1166,6 +1202,7 @@
             status: Number(root.querySelector('#fStatus').value),
             cover: cover,
             images: images,
+            videos: videos,
             detail: editor.getHTML(),
             unit: '吨'
           };

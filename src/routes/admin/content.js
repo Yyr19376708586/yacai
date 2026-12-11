@@ -104,6 +104,40 @@ async function attachImages(list) {
   return list;
 }
 
+async function attachVideos(list) {
+  if (!list.length) return list;
+  const ids = list.map(function (p) { return p.id; });
+  const rows = await db.query(
+    'SELECT id, product_id, platform, title, url, cover, sort FROM videos WHERE product_id IN (?) ORDER BY sort ASC, id ASC',
+    [ids]
+  );
+  const map = {};
+  rows.forEach(function (v) { (map[v.product_id] = map[v.product_id] || []).push(v); });
+  list.forEach(function (p) { p.videos = map[p.id] || []; });
+  return list;
+}
+
+async function saveVideos(productId, videos) {
+  await db.execute('DELETE FROM videos WHERE product_id = ?', [productId]);
+  const clean = (videos || [])
+    .map(function (v) {
+      return {
+        url: String((v && v.url) || '').trim(),
+        title: String((v && v.title) || '').trim().slice(0, 120),
+        cover: String((v && v.cover) || '').trim().slice(0, 255),
+        platform: String((v && v.platform) || 'tiktok').trim().slice(0, 20)
+      };
+    })
+    .filter(function (v) { return v.url; })
+    .slice(0, 20);
+  for (let i = 0; i < clean.length; i++) {
+    await db.execute(
+      'INSERT INTO videos (product_id, platform, title, url, cover, sort) VALUES (?,?,?,?,?,?)',
+      [productId, clean[i].platform, clean[i].title || null, clean[i].url, clean[i].cover || null, i]
+    );
+  }
+}
+
 router.get('/products', wrap(async function (req, res) {
   const { page: pageNo, pageSize, offset } = U.pagination(req.query, 20);
   const where = ['1=1'];
@@ -119,6 +153,7 @@ router.get('/products', wrap(async function (req, res) {
     params.concat([pageSize, offset])
   );
   await attachImages(list);
+  await attachVideos(list);
   page(res, list, totalRow.n, pageNo, pageSize);
 }));
 
@@ -131,6 +166,7 @@ router.get('/products/:id', wrap(async function (req, res) {
   );
   if (!p) return fail(res, '产品不存在', 404);
   await attachImages([p]);
+  await attachVideos([p]);
   ok(res, p);
 }));
 
@@ -158,6 +194,7 @@ router.post('/products', requireWrite, wrap(async function (req, res) {
   );
 
   if (Array.isArray(b.images)) await saveImages(result.insertId, b.images);
+  if (Array.isArray(b.videos)) await saveVideos(result.insertId, b.videos);
   await logOperation(req.admin.id, 'products', 'create', result.insertId, { title: b.title }, req);
   ok(res, { id: result.insertId }, 201);
 }));
@@ -199,6 +236,7 @@ router.put('/products/:id', requireWrite, wrap(async function (req, res) {
     ]
   );
   if (Array.isArray(b.images)) await saveImages(id, b.images);
+  if (Array.isArray(b.videos)) await saveVideos(id, b.videos);
   await logOperation(req.admin.id, 'products', 'update', id, { title: b.title }, req);
   ok(res, { id });
 }));

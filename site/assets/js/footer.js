@@ -24,7 +24,7 @@
   function digits(v) { return String(v || '').replace(/[^\d+]/g, ''); }
 
   function render(s, cats) {
-    var name = s.site_name || '上海上雅塑料高分子材料有限公司';
+    var name = s.site_name || '东莞雅彩（上雅塑料）';
     var copyright = s.footer_copyright || name;
     var year = new Date().getFullYear();
     var badges = String(s.footer_badges || '').split('|').filter(Boolean);
