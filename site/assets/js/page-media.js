@@ -19,7 +19,7 @@
 
   function videoInfo(url) {
     var u = String(url || '');
-    var m = u.match(/tiktok\.com\/.*\/video\/(\d{8,})/i);
+    var m = u.match(/tiktok\.com\/.*\/(?:video|photo)\/(\d{8,})/i);
     if (m) return { kind: 'tiktok', embed: 'https://www.tiktok.com/embed/v2/' + m[1] };
     if (/douyin\.com\/video\/\d+/i.test(u)) return { kind: 'douyin', embed: '' };
     return { kind: 'other', embed: '' };
